@@ -25,7 +25,7 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-seri
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style></head><body><div id="root"></div>
 <script>
-const {useState,useRef}=React,h=htm.bind(React.createElement);
+const {useState,useRef,useEffect}=React,h=htm.bind(React.createElement);
 const P={plus:['M5 12h14','M12 5v14'],x:['M18 6 6 18','m6 6 12 12'],shuffle:['M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22','m18 2 4 4-4 4','M2 6h1.9c1.5 0 2.9.9 3.6 2.2','M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8','m18 14 4 4-4 4'],heart:['M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'],sun:['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8','M12 2v2','M12 20v2','m4.93 4.93 1.41 1.41','m17.66 17.66 1.41 1.41','M2 12h2','M20 12h2','m6.34 17.66-1.41 1.41','m19.07 4.93-1.41 1.41'],sparkles:['m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z'],upload:['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4','m17 8-5-5-5 5','M12 3v12'],check:['M20 6 9 17l-5-5'],plane:['M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'],shirt:['M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z'],layers:['m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z','m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65','m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'],arrow:['M5 12h14','m12 5 7 7-7 7']};
 P.trash=['M3 6h18','M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6','M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2','M10 11v6','M14 11v6'];
 P.user=['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2','M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8'];
@@ -39,6 +39,41 @@ const G=({t,c})=>h`<svg viewBox="0 0 100 120" class="w-[80%] h-[80%]" role="img"
 const mk=(id,name,brand,cat,sub,color,hex,s,f,mat,fit,t)=>({id,name,brand,cat,sub,color,hex,s,f,mat,fit,t});
 const SEED=[mk('1','Boxy Cotton Tee','Éterne','Tops','T-shirt','Ivory','#EFE9DC','all',2,'Cotton','relaxed','tee'),mk('2','Poplin Shirt','Maison Lune','Tops','Shirt','White','#F7F6F2','warm',3,'Cotton poplin','regular','shirt'),mk('3','Merino Crew Knit','Oren','Tops','Sweater','Camel','#B98E5E','cool',3,'Merino','regular','knit'),mk('4','Ribbed Tank','Éterne','Tops','Tank','Black','#1B1B1B','warm',2,'Cotton rib','slim','tee'),mk('5','Wide-Leg Trouser','Maison Lune','Bottoms','Trousers','Charcoal','#3B3B3E','all',4,'Wool blend','wide','pantW'),mk('6','Straight Jean','Oren','Bottoms','Jeans','Indigo','#3F5273','all',2,'Denim','regular','pantS'),mk('7','Pleated Midi Skirt','Vale','Bottoms','Skirt','Cream','#E6DCC6','warm',3,'Satin','flowy','skirt'),mk('8','Tapered Trouser','Vale','Bottoms','Trousers','Taupe','#A89886','all',4,'Crepe','slim','pantS'),mk('9','Tailored Blazer','Maison Lune','Outerwear','Blazer','Black','#1B1B1B','all',5,'Wool','structured','blazer'),mk('10','Belted Trench','Oren','Outerwear','Coat','Stone','#CDBFA6','cool',4,'Gabardine','long','coat'),mk('11','Court Sneaker','Éterne','Shoes','Sneakers','White','#F4F2EC','all',2,'Leather','low','sneaker'),mk('12','Penny Loafer','Vale','Shoes','Loafers','Black','#1B1B1B','all',4,'Calf leather','low','loafer'),mk('13','Suede Loafer','Vale','Shoes','Loafers','Tan','#A47C57','all',3,'Suede','low','loafer'),mk('14','Structured Tote','Oren','Accessories','Bag','Espresso','#4A3B32','all',4,'Grain leather','structured','tote'),mk('15','Mini Shoulder Bag','Éterne','Accessories','Bag','Cream','#E3D6BF','all',3,'Leather','soft','mini'),mk('16','Acetate Sunglasses','Maison Lune','Accessories','Eyewear','Tortoise','#5B4130','warm',2,'Acetate','round','shades')];
 const CATS=['Tops','Bottoms','Outerwear','Shoes','Accessories'],ORD=['Outerwear','Tops','Bottoms','Shoes','Accessories'],SEAS={all:'All season',warm:'Spring–Summer',cool:'Autumn–Winter'};
+
+/* ---------- Device Storage (IndexedDB with localStorage fallback) ---------- */
+const DB_NAME='folio-device-db',STORE='kv';
+const openDB=()=>new Promise((ok,no)=>{
+  if(!window.indexedDB)return no(new Error('no-idb'));
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};
+  req.onsuccess=()=>ok(req.result);
+  req.onerror=()=>no(req.error);
+});
+const dbGet=async k=>{
+  try{
+    const db=await openDB();
+    return await new Promise((ok,no)=>{
+      const tx=db.transaction(STORE,'readonly'),rq=tx.objectStore(STORE).get(k);
+      rq.onsuccess=()=>ok(rq.result!==undefined?rq.result:null);
+      rq.onerror=()=>no(rq.error);
+    });
+  }catch(e){
+    try{const v=localStorage.getItem('folio:'+k);return v?JSON.parse(v):null}catch(_){return null}
+  }
+};
+const dbSet=async(k,val)=>{
+  try{
+    const db=await openDB();
+    await new Promise((ok,no)=>{
+      const tx=db.transaction(STORE,'readwrite');
+      tx.objectStore(STORE).put(val,k);
+      tx.oncomplete=()=>ok();
+      tx.onerror=()=>no(tx.error);
+    });
+  }catch(e){
+    try{localStorage.setItem('folio:'+k,JSON.stringify(val))}catch(_){}
+  }
+};
 
 const FORM=q=>/client|pitch|meeting|work|business|interview|gala|dinner/i.test(q)?4:/date|coffee|gallery|lunch|city/i.test(q)?3:2;
 const note=(its,gd)=>{const t=its.find(x=>x.cat==='Tops'),b=its.find(x=>x.cat==='Bottoms');if(!t||!b)return'A quiet, tonal edit.';
@@ -176,16 +211,37 @@ ${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts, propo
 <input class="in mb-4" placeholder="Name" value=${n} onInput=${e=>setN(e.target.value)} aria-label="Name"/>
 <div class="flex flex-wrap gap-2 mb-6">${GN.map(([k,l])=>h`<button key=${k} class="chip ${g===k?'on':''}" onClick=${()=>setG(k)}>${l}</button>`)}</div>
 <button class="btn p w-full justify-center" disabled=${!n.trim()||!g} onClick=${()=>onSave({name:n.trim(),gender:g})}>${p?'Save changes':'Continue'}</button></div></div>`};
-const App=()=>{const [view,setView]=useState('landing'),[tab,setTab]=useState('today'),[cl,setCl]=useState(SEED),[saved,setSaved]=useState([]),[pf,setPf]=useState(ld),[edit,setEdit]=useState(false),[undo,setUndo]=useState(null),tm=useRef();
-const go=t=>{setTab(t);setView('app');window.scrollTo(0,0)};
-const setP=x=>{setPf(x);setEdit(false);try{localStorage.setItem('folio:profile',JSON.stringify(x))}catch(e){}};
-const remove=id=>{const r=deleteItem(id,cl,saved);setUndo(cl.find(x=>x.id===id));setCl(r.wardrobe);setSaved(r.history);clearTimeout(tm.current);tm.current=setTimeout(()=>setUndo(null),6000)};
-const back=()=>{const r=restoreItem(undo.id,cl,saved);setCl(r.wardrobe);setSaved(r.history);setUndo(null)};
-const toggleFav=id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x));
-const act=cl.filter(x=>!x.is_deleted);
-if(view==='landing')return h`<${Landing} go=${go}/>`;
-const save=(ids,label)=>setSaved(s=>[{ids,label,has_deleted_items:false},...s]);
-return h`<div class="md:flex min-h-screen"><nav class="nav md:w-60 md:shrink-0 p-4 md:p-6 md:border-r flex md:flex-col gap-1 overflow-x-auto items-center md:items-stretch" style=${{borderColor:'var(--line)'}}>
+
+const App=()=>{
+  const [view,setView]=useState('landing'),[tab,setTab]=useState('today'),[cl,setCl]=useState(SEED),[saved,setSaved]=useState([]),[ready,setReady]=useState(false),[pf,setPf]=useState(ld),[edit,setEdit]=useState(false),[undo,setUndo]=useState(null),tm=useRef();
+
+  // Load saved closet & lookbook from the user's device on startup
+  useEffect(()=>{
+    let live=true;
+    (async()=>{
+      const [cSaved,lSaved]=await Promise.all([dbGet('closet'),dbGet('lookbook')]);
+      if(!live)return;
+      if(Array.isArray(cSaved))setCl(cSaved);
+      if(Array.isArray(lSaved))setSaved(lSaved);
+      setReady(true);
+    })();
+    return()=>{live=false};
+  },[]);
+
+  // Persist closet & lookbook to the user's device whenever they change
+  useEffect(()=>{if(ready)dbSet('closet',cl)},[cl,ready]);
+  useEffect(()=>{if(ready)dbSet('lookbook',saved)},[saved,ready]);
+
+  const go=t=>{setTab(t);setView('app');window.scrollTo(0,0)};
+  const setP=x=>{setPf(x);setEdit(false);try{localStorage.setItem('folio:profile',JSON.stringify(x))}catch(e){}};
+  const remove=id=>{const r=deleteItem(id,cl,saved);setUndo(cl.find(x=>x.id===id));setCl(r.wardrobe);setSaved(r.history);clearTimeout(tm.current);tm.current=setTimeout(()=>setUndo(null),6000)};
+  const back=()=>{const r=restoreItem(undo.id,cl,saved);setCl(r.wardrobe);setSaved(r.history);setUndo(null)};
+  const toggleFav=id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x));
+  const act=cl.filter(x=>!x.is_deleted);
+
+  if(view==='landing')return h`<${Landing} go=${go}/>`;
+  const save=(ids,label)=>setSaved(s=>[{ids,label,has_deleted_items:false},...s]);
+  return h`<div class="md:flex min-h-screen"><nav class="nav md:w-60 md:shrink-0 p-4 md:p-6 md:border-r flex md:flex-col gap-1 overflow-x-auto items-center md:items-stretch" style=${{borderColor:'var(--line)'}}>
 <button class="serif text-3xl md:mb-8 mr-4 md:mr-0 text-left" onClick=${()=>setView('landing')}>Folio</button>
 ${TABS.map(([k,l,ic])=>h`<button key=${k} onClick=${()=>setTab(k)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap" style=${{background:tab===k?'var(--ink)':'transparent',color:tab===k?'var(--bg)':'var(--ink)'}}><${I} n=${ic} s=${16}/>${l}</button>`)}
 ${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap md:mt-auto ml-auto md:ml-0" aria-label="Edit profile"><${I} n="user" s=${16}/>${pf.name}</button>`}</nav>
