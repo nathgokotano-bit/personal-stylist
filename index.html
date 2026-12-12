@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Folio – AI personal stylist</title>
+<meta name="claude:search" content="Folio is an editorial digital closet and daily outfit stylist. Browse a 16-piece capsule wardrobe, upload a photo to cut out and add a garment, delete pieces you no longer own, and get three non-repeating outfit suggestions suited to menswear or womenswear. Minimal alabaster look, similar to Alta Daily or Stylebook.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{--bg:#FAF9F6;--card:#fff;--ink:#141414;--line:#E8E6E1;--tile:#F4F2ED;--acc:#B8A58B;--mut:#77736B;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121211;--card:#1b1b1a;--ink:#F1EFE9;--line:#2e2d2a;--tile:#252420;--acc:#C9B79C;--mut:#9d988e}}
+:root[data-theme="dark"]{--bg:#121211;--card:#1b1b1a;--ink:#F1EFE9;--line:#2e2d2a;--tile:#252420;--acc:#C9B79C;--mut:#9d988e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;margin:0}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.tile{background:var(--tile);border-radius:10px;aspect-ratio:1;display:grid;place-items:center}
+.btn{padding:.6rem 1.1rem;border-radius:999px;border:1px solid var(--ink);font-size:.85rem;display:inline-flex;gap:.45rem;align-items:center;transition:background .2s}
+.btn.p{background:var(--ink);color:var(--bg)}.btn:not(.p):hover{background:var(--tile)}
+.chip{padding:.35rem .85rem;border-radius:999px;border:1px solid var(--line);font-size:.8rem;background:var(--card)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.in{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:.55rem .75rem;width:100%;font-size:.9rem}
+.mut{color:var(--mut)}.nav a,.nav button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style></head><body><div id="root"></div>
+<script>
+const {useState,useRef}=React,h=htm.bind(React.createElement);
+const P={plus:['M5 12h14','M12 5v14'],x:['M18 6 6 18','m6 6 12 12'],shuffle:['M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22','m18 2 4 4-4 4','M2 6h1.9c1.5 0 2.9.9 3.6 2.2','M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8','m18 14 4 4-4 4'],heart:['M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'],sun:['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8','M12 2v2','M12 20v2','m4.93 4.93 1.41 1.41','m17.66 17.66 1.41 1.41','M2 12h2','M20 12h2','m6.34 17.66-1.41 1.41','m19.07 4.93-1.41 1.41'],sparkles:['m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z'],upload:['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4','m17 8-5-5-5 5','M12 3v12'],check:['M20 6 9 17l-5-5'],plane:['M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'],shirt:['M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z'],layers:['m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z','m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65','m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'],arrow:['M5 12h14','m12 5 7 7-7 7']};
+P.trash=['M3 6h18','M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6','M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2','M10 11v6','M14 11v6'];
+P.user=['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2','M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8'];
+const I=({n,s=18,f})=>h`<svg width=${s} height=${s} viewBox="0 0 24 24" fill=${f||'none'} stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n].map((d,i)=>h`<path key=${i} d=${d}/>`)}</svg>`;
+
+const SH={tee:'M30 14L42 10Q50 20 58 10L70 14L90 36L78 46L68 38V108H32V38L22 46L10 36Z',knit:'M28 16Q50 26 72 16L94 62L82 68L70 42V106H30V42L18 68L6 62Z',pantW:'M30 8H70L86 114H54L50 36L46 114H14Z',pantS:'M32 8H68L66 114H53L50 36L47 114H34Z',skirt:'M34 10H66L90 112H10Z',blazer:'M30 12L42 8L50 36L58 8L70 12L92 44L86 112H14L8 44Z',coat:'M30 8L42 5L50 32L58 5L70 8L94 40L88 118H12L6 40Z',loafer:'M8 84Q8 60 28 58L50 60Q76 62 92 76Q98 82 92 90H8Z',sneaker:'M8 88L10 52Q24 48 32 58L48 64Q76 66 92 80V90H8Z',tote:'M16 44H84L90 108H10Z',mini:'M20 58H80L84 104H16Z'};
+SH.shirt=SH.tee;
+const X={shirt:'M42 10L50 26L58 10M50 26V108',knit:'M30 98H70',skirt:'M42 10L30 112M50 10V112M58 10L70 112',blazer:'M50 36V112M42 8L40 50M58 8L60 50',coat:'M10 70H90M50 32V118',loafer:'M8 90H92M40 62Q48 70 62 68',sneaker:'M8 84H92M30 60L44 70',tote:'M34 44Q34 14 50 14Q66 14 66 44',mini:'M20 58Q50 82 80 58M30 58Q50 14 70 58'};
+const G=({t,c})=>h`<svg viewBox="0 0 100 120" class="w-[80%] h-[80%]" role="img" aria-hidden="true">${t==='shades'?h`<g fill=${c} stroke="rgba(0,0,0,.25)"><ellipse cx="30" cy="62" rx="20" ry="15"/><ellipse cx="70" cy="62" rx="20" ry="15"/><path d="M50 58Q50 54 50 58M48 56H52" fill="none"/></g>`:h`<path d=${SH[t]} fill=${c} stroke="rgba(0,0,0,.22)" stroke-width="1" stroke-linejoin="round"/>`}${X[t]&&h`<path d=${X[t]} fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1" stroke-linecap="round"/>`}</svg>`;
+
+const mk=(id,name,brand,cat,sub,color,hex,s,f,mat,fit,t)=>({id,name,brand,cat,sub,color,hex,s,f,mat,fit,t});
+const SEED=[mk('1','Boxy Cotton Tee','Éterne','Tops','T-shirt','Ivory','#EFE9DC','all',2,'Cotton','relaxed','tee'),mk('2','Poplin Shirt','Maison Lune','Tops','Shirt','White','#F7F6F2','warm',3,'Cotton poplin','regular','shirt'),mk('3','Merino Crew Knit','Oren','Tops','Sweater','Camel','#B98E5E','cool',3,'Merino','regular','knit'),mk('4','Ribbed Tank','Éterne','Tops','Tank','Black','#1B1B1B','warm',2,'Cotton rib','slim','tee'),mk('5','Wide-Leg Trouser','Maison Lune','Bottoms','Trousers','Charcoal','#3B3B3E','all',4,'Wool blend','wide','pantW'),mk('6','Straight Jean','Oren','Bottoms','Jeans','Indigo','#3F5273','all',2,'Denim','regular','pantS'),mk('7','Pleated Midi Skirt','Vale','Bottoms','Skirt','Cream','#E6DCC6','warm',3,'Satin','flowy','skirt'),mk('8','Tapered Trouser','Vale','Bottoms','Trousers','Taupe','#A89886','all',4,'Crepe','slim','pantS'),mk('9','Tailored Blazer','Maison Lune','Outerwear','Blazer','Black','#1B1B1B','all',5,'Wool','structured','blazer'),mk('10','Belted Trench','Oren','Outerwear','Coat','Stone','#CDBFA6','cool',4,'Gabardine','long','coat'),mk('11','Court Sneaker','Éterne','Shoes','Sneakers','White','#F4F2EC','all',2,'Leather','low','sneaker'),mk('12','Penny Loafer','Vale','Shoes','Loafers','Black','#1B1B1B','all',4,'Calf leather','low','loafer'),mk('13','Suede Loafer','Vale','Shoes','Loafers','Tan','#A47C57','all',3,'Suede','low','loafer'),mk('14','Structured Tote','Oren','Accessories','Bag','Espresso','#4A3B32','all',4,'Grain leather','structured','tote'),mk('15','Mini Shoulder Bag','Éterne','Accessories','Bag','Cream','#E3D6BF','all',3,'Leather','soft','mini'),mk('16','Acetate Sunglasses','Maison Lune','Accessories','Eyewear','Tortoise','#5B4130','warm',2,'Acetate','round','shades')];
+const CATS=['Tops','Bottoms','Outerwear','Shoes','Accessories'],ORD=['Outerwear','Tops','Bottoms','Shoes','Accessories'],SEAS={all:'All season',warm:'Spring–Summer',cool:'Autumn–Winter'};
+
+const FORM=q=>/client|pitch|meeting|work|business|interview|gala|dinner/i.test(q)?4:/date|coffee|gallery|lunch|city/i.test(q)?3:2;
+const note=(its,gd)=>{const t=its.find(x=>x.cat==='Tops'),b=its.find(x=>x.cat==='Bottoms');if(!t||!b)return'A quiet, tonal edit.';
+return `${t.color} ${t.sub.toLowerCase()} with ${b.color.toLowerCase()} ${b.sub.toLowerCase()}: the palette stays in one family, so it reads tonal rather than matched. `+(/wide|flowy/.test(b.fit)?'The volume sits below the waist, so the top stays easy and the line stays long.':'A slimmer leg lets the top carry the shape; keep the shoe low and clean.')+(gd==='male'?' Tuck the top and keep the trouser break clean at the ankle.':gd==='female'?' Half-tuck the top to mark the waist.':'')};
+// Stand-in for POST /api/generate-outfit: same inputs (closet JSON, temperature, prompt), returns 3 outfits as item IDs + notes.
+const gen=(cl0,temp,q,seed=0,gender)=>{const cl=cl0.filter(x=>!x.is_deleted&&!(gender==='male'&&x.sub==='Skirt'));let s=(seed+1)*7919;const r=()=>(s=(s*9301+49297)%233280)/233280,f=FORM(q),used={},out=[];
+for(let k=0;k<3;k++){const ids=[];const pick=cat=>{const pool=cl.filter(x=>x.cat===cat&&!(temp>=22&&x.s==='cool')&&!(temp<16&&x.s==='warm'));
+if(!pool.length)return;const best=pool.map(x=>[x,-Math.abs(x.f-f)*1.2-(used[x.id]||0)*2.5+r()*1.4+(x.fav?1.2:0)]).sort((a,b)=>b[1]-a[1])[0][0];used[best.id]=(used[best.id]||0)+1;ids.push(best.id)};
+['Tops','Bottoms','Shoes'].forEach(pick);if(f>=4||temp<20)pick('Outerwear');pick('Accessories');
+out.push({ids,note:note(ids.map(i=>cl.find(x=>x.id===i)),gender)})}return out};
+
+const Art=({it})=>it.img?h`<img src=${it.img} alt=${it.name} class="w-[86%] h-[86%] object-contain"/>`:h`<${G} t=${it.t} c=${it.hex}/>`;
+const Tile=({it})=>h`<div class="tile"><${Art} it=${it}/></div>`;
+const Collage=({ids,cl})=>{const its=ids.map(i=>cl.find(x=>x.id===i)).filter(Boolean).sort((a,b)=>ORD.indexOf(a.cat)-ORD.indexOf(b.cat));
+return h`<div class="grid gap-2 ${its.length>4?'grid-cols-3':'grid-cols-2'}">${its.map(it=>h`<${Tile} key=${it.id} it=${it}/>`)}</div>`};
+
+/* ---------- Landing ---------- */
+const FT=[['My Closet','Photograph a piece once. Folio cuts it out, tags its colour, and files it in a closet you can scan at a glance.',['1','5','11','14'],'closet','Open my closet'],['Today’s Look','Three considered outfits each morning, built only from clothes you own, with a note on why they work.',['2','5','13','15'],'today','See today’s look']];
+const Landing=({go})=>h`<div>
+<header class="flex items-center justify-between px-6 md:px-12 py-5"><span class="serif text-3xl">Folio</span><div class="flex gap-2"><button class="btn" onClick=${()=>go('closet')}>My Closet</button><button class="btn p" onClick=${()=>go('today')}>Today’s Look</button></div></header>
+<section class="px-6 md:px-12 pt-10 pb-16 grid lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto">
+<div><h1 class="serif text-6xl md:text-8xl leading-[.95]">Dress from the closet you already own.</h1>
+<p class="mut text-lg mt-6 max-w-md">Folio turns your clothes into a wardrobe you can read: a clean cut-out of every piece, and a fresh, considered outfit each morning.</p>
+<div class="flex gap-3 mt-8"><button class="btn p" onClick=${()=>go('today')}>See today’s look</button><button class="btn" onClick=${()=>go('closet')}>Open my closet</button></div></div>
+<div class="grid grid-cols-[1fr_auto_1.2fr] items-center gap-3 md:gap-5"><div class="grid grid-cols-2 gap-2">${['1','5','11','14'].map(i=>h`<${Tile} key=${i} it=${SEED[i-1]}/>`)}</div><span class="mut"><${I} n="arrow" s=${22}/></span>
+<div class="card p-3"><${Collage} ids=${['9','2','5','12','14']} cl=${SEED}/><p class="serif text-xl mt-3 px-1">Client pitch, Tuesday</p></div></div></section>
+<section class="px-6 md:px-12 pb-16 max-w-7xl mx-auto grid md:grid-cols-2 gap-6">${FT.map(f=>h`<div key=${f[0]} class="card p-6 md:p-8"><h2 class="serif text-4xl">${f[0]}</h2><p class="mut mt-3 mb-6 max-w-sm">${f[1]}</p><${Collage} ids=${f[2]} cl=${SEED}/><button class="btn mt-6" onClick=${()=>go(f[3])}>${f[4]}</button></div>`)}</section>
+<footer class="px-6 md:px-12 py-10 border-t flex justify-between text-sm mut" style=${{borderColor:'var(--line)'}}><span class="serif text-2xl" style=${{color:'var(--ink)'}}>Folio</span><span>© 2026 Folio Studio. Sample wardrobe shown.</span></footer></div>`;
+
+/* ---------- App views ---------- */
+const NM=[['Black','#1B1B1B'],['White','#F4F2EC'],['Ivory','#EFE9DC'],['Camel','#B98E5E'],['Taupe','#A89886'],['Indigo','#3F5273'],['Charcoal','#3B3B3E'],['Olive','#6B6B47'],['Burgundy','#6D2B35'],['Sage','#9AA58B'],['Blush','#E3C7C0'],['Tan','#A47C57']];
+const rgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
+const near=c=>NM.map(([n,x])=>[n,Math.hypot(...rgb(x).map((v,i)=>v-c[i]))]).sort((a,b)=>a[1]-b[1])[0][0];
+// Background removal: tries the @imgly segmentation model first (soft alpha matte); falls back to an edge-aware flood fill that keeps only the central object.
+const MAX=900,IMGLY='https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm',DATA='https://cdn.jsdelivr.net/npm/@imgly/background-removal-data@1.5.5/dist/';
+let segP=null;const seg=()=>segP||(segP=import(IMGLY).then(m=>m.removeBackground||m.default));
+const toCv=url=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,MAX/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c)};im.onerror=no;im.src=url});
+const basic=c=>{const w=c.width,ht=c.height,N=w*ht,x=c.getContext('2d'),d=x.getImageData(0,0,w,ht),p=d.data,bg=new Uint8Array(N),q=new Int32Array(N);let a=0,b=0;
+const nb=i=>{const xx=i%w;return[xx>0?i-1:-1,xx<w-1?i+1:-1,i>=w?i-w:-1,i<N-w?i+w:-1]};
+const add=i=>{if(!bg[i]){bg[i]=1;q[b++]=i}};for(let i=0;i<w;i++){add(i);add(N-1-i)}for(let j=0;j<ht;j++){add(j*w);add(j*w+w-1)}
+while(a<b){const i=q[a++],o=i*4;for(const j of nb(i)){if(j<0||bg[j])continue;const k=j*4;if(Math.abs(p[k]-p[o])+Math.abs(p[k+1]-p[o+1])+Math.abs(p[k+2]-p[o+2])<20){bg[j]=1;q[b++]=j}}}
+let s=-1;for(let r=0;r<Math.max(w,ht)&&s<0;r+=2)for(let t=0;t<24;t++){const px=(w>>1)+Math.round(r*Math.cos(t/3.8)),py=(ht>>1)+Math.round(r*Math.sin(t/3.8));if(px>=0&&py>=0&&px<w&&py<ht&&!bg[py*w+px]){s=py*w+px;break}}
+if(s<0)return c;let m=new Float32Array(N),u=new Float32Array(N);const seen=new Uint8Array(N);a=0;b=0;q[b++]=s;seen[s]=1;
+while(a<b){const i=q[a++];m[i]=1;for(const j of nb(i))if(j>=0&&!seen[j]&&!bg[j]){seen[j]=1;q[b++]=j}}
+const bx=(S,D)=>{for(let y=0;y<ht;y++)for(let X=0;X<w;X++){let v=0;for(let k=-2;k<=2;k++)v+=S[y*w+Math.min(w-1,Math.max(0,X+k))];D[y*w+X]=v/5}},by=(S,D)=>{for(let y=0;y<ht;y++)for(let X=0;X<w;X++){let v=0;for(let k=-2;k<=2;k++)v+=S[Math.min(ht-1,Math.max(0,y+k))*w+X];D[y*w+X]=v/5}};
+for(let r=0;r<2;r++){bx(m,u);by(u,m)}
+for(let i=0;i<N;i++){const v=Math.min(1,Math.max(0,(m[i]-.35)/.5));p[i*4+3]=v*v*(3-2*v)*255}
+x.putImageData(d,0,0);return c};
+const finish=c=>{const w=c.width,ht=c.height,p=c.getContext('2d').getImageData(0,0,w,ht).data;let x0=w,y0=ht,x1=0,y1=0,S=[0,0,0],n=0;
+for(let y=0;y<ht;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4;if(p[i+3]>24){x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(p[i+3]>240){S[0]+=p[i];S[1]+=p[i+1];S[2]+=p[i+2];n++}}
+if(x1<x0)return null;const pd=Math.round(Math.max(x1-x0,y1-y0)*.04),o=document.createElement('canvas');o.width=x1-x0+1+pd*2;o.height=y1-y0+1+pd*2;o.getContext('2d').drawImage(c,x0,y0,x1-x0+1,y1-y0+1,pd,pd,x1-x0+1,y1-y0+1);
+return{img:o.toDataURL('image/png'),color:near(n?S.map(v=>v/n):[128,128,128])}};
+const cut=async f=>{const url=URL.createObjectURL(f);let c,mode='AI model';
+try{const rm=await seg();const blob=await Promise.race([rm(f,{publicPath:DATA,output:{format:'image/png'}}),new Promise((_,no)=>setTimeout(()=>no('timeout'),60000))]);c=await toCv(URL.createObjectURL(blob))}
+catch(e){mode='basic mode, best on plain backdrops';c=basic(await toCv(url))}
+return{...(finish(c)||{img:null,color:''}),mode}};
+
+const AddModal=({onClose,onSave})=>{const [d,setD]=useState({img:null,busy:false,name:'',cat:'Tops',color:''});
+const pick=async e=>{const f=e.target.files[0];if(!f)return;setD(v=>({...v,busy:true}));const r=await cut(f);setD(v=>({...v,...r,busy:false,name:v.name||f.name.replace(/\.\w+$/,'').replace(/[-_]+/g,' ').slice(0,40)}))};
+return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md" role="dialog" aria-label="Add item">
+<div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">Add item</h2><button onClick=${onClose} aria-label="Close"><${I} n="x"/></button></div>
+<label class="tile w-full cursor-pointer mb-2" style=${{aspectRatio:'16/10'}}><input type="file" accept="image/*" class="sr-only" onChange=${pick}/>${d.busy?h`<span class="mut text-sm">Removing background… the first run downloads the model</span>`:d.img?h`<img src=${d.img} class="h-full object-contain p-2" alt="Cutout preview"/>`:h`<span class="mut text-sm flex gap-2 items-center"><${I} n="upload" s=${16}/>Upload a clothing photo</span>`}</label>
+${d.color&&h`<p class="text-sm mut mb-3">Background removed (${d.mode}). Colour detected: ${d.color}.</p>`}
+<div class="grid gap-3"><input class="in" placeholder="Name" value=${d.name} onInput=${e=>setD({...d,name:e.target.value})}/>
+<select class="in" value=${d.cat} onChange=${e=>setD({...d,cat:e.target.value})}>${CATS.map(c=>h`<option key=${c}>${c}</option>`)}</select></div>
+<button class="btn p mt-5 w-full justify-center" disabled=${!d.img||d.busy} onClick=${()=>onSave({id:'u'+Date.now(),name:d.name||'New piece',cat:d.cat,sub:d.cat,color:d.color,s:'all',f:3,mat:'Unknown',fit:'regular',img:d.img})}>Save to closet</button></div></div>`};
+
+const Closet=({cl,add,del,fav})=>{const [f,setF]=useState('All'),[m,setM]=useState(false);const list=cl.filter(x=>f==='All'||(f==='Favourites'?x.fav:x.cat===f));
+return h`<div><div class="flex justify-between items-end mb-6"><h1 class="serif text-5xl">My Closet</h1><button class="btn p" onClick=${()=>setM(true)}><${I} n="plus" s=${16}/>Add item</button></div>
+<div class="flex flex-wrap gap-2 mb-6">${['All','Favourites',...CATS].map(c=>h`<button key=${c} class="chip ${f===c?'on':''}" onClick=${()=>setF(c)}>${c}</button>`)}</div>
+${!list.length&&h`<p class="mut text-sm mb-4">Nothing here yet. Tap the heart on pieces you love to wear.</p>`}<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">${list.map(it=>h`<div key=${it.id} class="card p-2 relative"><${Tile} it=${it}/><button class="absolute top-4 left-4 rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>fav(it.id)} aria-pressed=${!!it.fav} aria-label=${(it.fav?'Unfavourite ':'Favourite ')+it.name}><${I} n="heart" s=${15} f=${it.fav?'currentColor':'none'}/></button><button class="absolute top-4 right-4 rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>del(it.id)} aria-label=${'Delete '+it.name}><${I} n="trash" s=${15}/></button><div class="px-2 py-3"><p class="text-sm font-medium">${it.name}</p>
+<div class="flex items-center gap-2 mt-2 text-xs mut">${it.hex&&h`<span class="w-3 h-3 rounded-full border" style=${{background:it.hex,borderColor:'var(--line)'}}></span>`}<span>${it.color}</span><span class="chip" style=${{padding:'.1rem .5rem'}}>${it.sub}</span></div></div></div>`)}</div>
+${m&&h`<${AddModal} onClose=${()=>setM(false)} onSave=${x=>{add(x);setM(false)}}/>`}</div>`};
+
+const OCC=['Smart casual workday','Client pitch','Coffee date','Weekend brunch'];
+const Today=({cl,all,saved,save,p})=>{const [q,setQ]=useState(OCC[0]),[seed,setSeed]=useState(0),[i,setI]=useState(0),[ok,setOk]=useState(false);const outs=gen(cl,24,q,seed,p.gender),o=outs[i];
+return h`<div><h1 class="serif text-5xl mb-6">Today’s Look</h1>
+<div class="flex flex-wrap gap-2 mb-6">${OCC.map(x=>h`<button key=${x} class="chip ${q===x?'on':''}" onClick=${()=>{setQ(x);setI(0)}}>${x}</button>`)}</div>
+<div class="grid lg:grid-cols-[1.1fr_1fr] gap-6"><div class="card p-4"><${Collage} ids=${o.ids} cl=${cl}/></div>
+<div class="flex flex-col gap-5"><div class="flex gap-2">${outs.map((_,k)=>h`<button key=${k} class="chip ${i===k?'on':''}" onClick=${()=>setI(k)}>Look ${k+1}</button>`)}</div>
+<p class="serif text-2xl leading-snug">${p.name}, ${o.note.charAt(0).toLowerCase()+o.note.slice(1)}</p><ul class="text-sm mut">${o.ids.map(id=>cl.find(x=>x.id===id)).map(x=>h`<li key=${x.id}>${x.name}</li>`)}</ul>
+<div class="flex gap-3"><button class="btn" onClick=${()=>{setSeed(seed+1);setI(0)}}><${I} n="shuffle" s=${16}/>Shuffle look</button><button class="btn p" onClick=${()=>{save(o.ids,q);setOk(true);setTimeout(()=>setOk(false),1600)}}><${I} n=${ok?'check':'heart'} s=${16}/>${ok?'Saved':'Save to lookbook'}</button></div></div></div>
+<h2 class="serif text-3xl mt-12 mb-4">Lookbook</h2>${saved.length?h`<div class="grid grid-cols-2 md:grid-cols-4 gap-4">${saved.map((s,k)=>h`<div key=${k} class="card p-2"><${Collage} ids=${s.ids} cl=${all}/><p class="text-xs mut p-2">${s.label}${s.has_deleted_items?' (includes a removed piece)':''}</p></div>`)}</div>`:h`<p class="mut text-sm">No saved looks yet. Save one above to start your lookbook.</p>`}</div>`};
+
+const TABS=[['closet','My Closet','shirt'],['today','Today’s Look','sparkles']];
+const GN=[['female','Womenswear'],['male','Menswear'],['non_binary','Non-binary']];
+const ld=()=>{try{return JSON.parse(localStorage.getItem('folio:profile'))}catch(e){return null}};
+// delete_clothing_item(item_id, wardrobe, outfit_history): soft delete; history is kept and flagged, never broken.
+const flag=(w,hist)=>hist.map(o=>({...o,has_deleted_items:o.ids.some(i=>w.some(x=>x.id===i&&x.is_deleted))}));
+const deleteItem=(id,w,hist)=>{const n=w.map(x=>x.id===id?{...x,is_deleted:true,deleted_at:new Date().toISOString()}:x);return{wardrobe:n,history:flag(n,hist)}};
+const restoreItem=(id,w,hist)=>{const n=w.map(x=>x.id===id?{...x,is_deleted:false,deleted_at:null}:x);return{wardrobe:n,history:flag(n,hist)}};
+const ProfileModal=({p,onSave,onClose})=>{const [n,setN]=useState(p?p.name:''),[g,setG]=useState(p?p.gender:'');
+return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md" role="dialog" aria-label="Your profile">
+<div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">${p?'Your profile':'Welcome to Folio'}</h2>${p&&h`<button onClick=${onClose} aria-label="Close"><${I} n="x"/></button>`}</div>
+${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts, proportions and lengths fit.</p>`}
+<input class="in mb-4" placeholder="Name" value=${n} onInput=${e=>setN(e.target.value)} aria-label="Name"/>
+<div class="flex flex-wrap gap-2 mb-6">${GN.map(([k,l])=>h`<button key=${k} class="chip ${g===k?'on':''}" onClick=${()=>setG(k)}>${l}</button>`)}</div>
+<button class="btn p w-full justify-center" disabled=${!n.trim()||!g} onClick=${()=>onSave({name:n.trim(),gender:g})}>${p?'Save changes':'Continue'}</button></div></div>`};
+const App=()=>{const [view,setView]=useState('landing'),[tab,setTab]=useState('today'),[cl,setCl]=useState(SEED),[saved,setSaved]=useState([]),[pf,setPf]=useState(ld),[edit,setEdit]=useState(false),[undo,setUndo]=useState(null),tm=useRef();
+const go=t=>{setTab(t);setView('app');window.scrollTo(0,0)};
+const setP=x=>{setPf(x);setEdit(false);try{localStorage.setItem('folio:profile',JSON.stringify(x))}catch(e){}};
+const remove=id=>{const r=deleteItem(id,cl,saved);setUndo(cl.find(x=>x.id===id));setCl(r.wardrobe);setSaved(r.history);clearTimeout(tm.current);tm.current=setTimeout(()=>setUndo(null),6000)};
+const back=()=>{const r=restoreItem(undo.id,cl,saved);setCl(r.wardrobe);setSaved(r.history);setUndo(null)};
+const toggleFav=id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x));
+const act=cl.filter(x=>!x.is_deleted);
+if(view==='landing')return h`<${Landing} go=${go}/>`;
+const save=(ids,label)=>setSaved(s=>[{ids,label,has_deleted_items:false},...s]);
+return h`<div class="md:flex min-h-screen"><nav class="nav md:w-60 md:shrink-0 p-4 md:p-6 md:border-r flex md:flex-col gap-1 overflow-x-auto items-center md:items-stretch" style=${{borderColor:'var(--line)'}}>
+<button class="serif text-3xl md:mb-8 mr-4 md:mr-0 text-left" onClick=${()=>setView('landing')}>Folio</button>
+${TABS.map(([k,l,ic])=>h`<button key=${k} onClick=${()=>setTab(k)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap" style=${{background:tab===k?'var(--ink)':'transparent',color:tab===k?'var(--bg)':'var(--ink)'}}><${I} n=${ic} s=${16}/>${l}</button>`)}
+${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap md:mt-auto ml-auto md:ml-0" aria-label="Edit profile"><${I} n="user" s=${16}/>${pf.name}</button>`}</nav>
+<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>setCl([x,...cl])} del=${remove} fav=${toggleFav}/>`:h`<${Today} cl=${act} all=${cl} saved=${saved} save=${save} p=${pf||{name:'',gender:'non_binary'}}/>`}</main>
+${(!pf||edit)&&h`<${ProfileModal} p=${edit?pf:null} onSave=${setP} onClose=${()=>setEdit(false)}/>`}
+${undo&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-4 text-sm z-40" role="status">Removed ${undo.name}<button class="underline" onClick=${back}>Undo</button></div>`}</div>`};
+ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
+</script></body></html>
+
+```
