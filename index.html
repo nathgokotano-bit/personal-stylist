@@ -349,44 +349,42 @@ const useTones=cl=>{
 };
 const isLight=(it,t)=>/\b(dark|black)\b/i.test(it.name)?false:/\b(light|white)\b/i.test(it.name)?true:(t[it.id]??hexLum(it.hex))>=115;
 
+/* Shoes are chosen last, for the finished fit: echo the upper piece, casual first */
+const pickShoe=(shoes,upper,light)=>{
+  const tie=x=>[...(x.id+upper.id)].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%97,7)/1000;
+  const score=x=>(light(x)===light(upper)?4:0)+(normColor(x.color)===normColor(upper.color)?2:0)+(/sneaker|canvas/i.test(`${x.name} ${x.sub}`)?1:0)-Math.abs((x.f||3)-2)*.5+(x.fav?1:0)+tie(x);
+  return shoes.reduce((a,x)=>!a||score(x)>score(a)?x:a,null);
+};
 const buildRankedOutfits=(cl0,q,profile,target,dressType,layers,tones)=>{
   const g=profile.gender,cl=cl0.filter(x=>!x.is_deleted&&!(g==='male'&&x.sub==='Skirt')&&!(g!=='female'&&isDressItem(x)));
-  const match=target==='Any'?null:colorMatcher(cl.filter(x=>kindOf(x)!=='Accessories'),target),has=x=>!!(match&&x&&match(x));
+  /* The picked colour must be on a top, bottom, dress or layer. Shoes never count. */
+  const match=target==='Any'?null:colorMatcher(cl.filter(x=>!['Accessories','Shoes'].includes(kindOf(x))),target),has=x=>!!(match&&x&&match(x));
   const pool=pred=>{const a=cl.filter(pred),b=a.filter(x=>x.s!=='cool'||has(x));return b.length?b:a},light=x=>isLight(x,tones);
-  const shoes=pool(isShoeItem),outers=pool(isOuterItem);
+  const shoes=pool(isShoeItem),outers=pool(isOuterItem),dress=q==='Dress'&&g==='female';
   let cores;
-  if(q==='Dress'&&g==='female'){
+  if(dress){
     const d=cl.filter(isDressItem),m=d.filter(x=>dressType==='All'||`${x.sub} ${x.name}`.toLowerCase().includes(dressType.replace(' Dress','').toLowerCase()));
     if(!d.length)return[{ids:[],emptyMsg:'Add a dress to your closet to see dress outfits.'}];
     cores=(m.length?m:d).map(x=>[x]);
   }else{
     const t=pool(isTopItem),b=pool(isBottomItem);
     if(!t.length||!b.length)return[{ids:[],emptyMsg:'Add at least one top and one bottom in My Closet to see outfits.'}];
-    const all=t.flatMap(x=>b.map(y=>[x,y])),contrast=all.filter(([x,y])=>light(x)!==light(y));
-    /* The picked colour wins over the light/dark rule */
-    const lost=match&&![...shoes,...outers].some(has)&&!contrast.some(p=>p.some(has));
-    cores=!contrast.length||lost?all:contrast;
+    cores=t.flatMap(x=>b.map(y=>[x,y]));
   }
-  const addedLayer=!!match&&layers!=='always'&&!cores.some(x=>x.some(has))&&!shoes.some(has)&&outers.some(has);
+  const addedLayer=!!match&&layers!=='always'&&!cores.some(x=>x.some(has))&&outers.some(has);
   const layered=(layers==='always'||addedLayer)&&outers.length>0;
+  let fits=cores.flatMap(core=>(layered?outers:[null]).map(ou=>({core,ou}))).filter(({core,ou})=>!match||core.some(has)||has(ou));
+  /* Light/dark: 0 = layer and top both oppose the bottom, 1 = only the visible layer does, 2 = no contrast */
+  const level=({core,ou})=>{if(dress)return 0;const b=light(core[1]);return light(ou||core[0])===b?2:light(core[0])===b?1:0};
+  const low=Math.min(...fits.map(level));
+  fits=fits.filter(x=>level(x)===low);
   const c=[],used={},list=[],n=k=>used[k]||0,pair=x=>x.core.map(y=>y.id).join('+');
-  for(const core of cores){
-    /* Sandwich: shoes match the top, and the bottom (and any layer) is the opposite */
-    let sm=shoes.filter(x=>light(x)===light(core[0])),om=[null];
-    if(!sm.length)sm=shoes.length?shoes:[null];
-    if(layered){om=outers.filter(x=>light(x)!==light(core[core.length-1]));if(!om.length)om=outers}
-    if(match&&!core.some(has)){
-      if(shoes.some(has))sm=shoes.filter(has);
-      else if(layered&&outers.some(has))om=outers.filter(has);
-      else continue;
-    }
-    for(const sh of sm)for(const ou of om){
-      const its=[...core,sh,ou].filter(Boolean);
-      const res=score_outfit(its,profile,{temp:HOT});
-      if(res.rejected)continue;
-      const rank=Math.random()*10+(its.some(x=>x.fav)?3:0)-(core.some(x=>HEAVY.test(`${x.name} ${x.mat||''}`))?10:0);
-      c.push({core,sh,ou,ids:its.map(x=>x.id),rank,addedLayer,mixed:core.length>1&&light(core[0])===light(core[1]),stylistScore:res.score,breakdown:res.breakdown});
-    }
+  for(const {core,ou} of fits){
+    const sh=pickShoe(shoes,ou||core[0],light),its=[...core,sh,ou].filter(Boolean);
+    const res=score_outfit(its,profile,{temp:HOT});
+    if(res.rejected)continue;
+    const rank=Math.random()*10+(its.some(x=>x.fav)?3:0)-(core.some(x=>HEAVY.test(`${x.name} ${x.mat||''}`))?10:0);
+    c.push({core,sh,ou,ids:its.map(x=>x.id),rank,addedLayer,mixed:low===2,stylistScore:res.score,breakdown:res.breakdown});
   }
   /* Shuffled, but avoids repeating the same top, bottom or pairing back to back */
   while(c.length&&list.length<24){
@@ -396,7 +394,7 @@ const buildRankedOutfits=(cl0,q,profile,target,dressType,layers,tones)=>{
     [...x.core.map(y=>y.id),pair(x),x.ou?.id].forEach(k=>k&&(used[k]=n(k)+1));
     list.push(x);
   }
-  return list.length?list:[{ids:[],emptyMsg:match?`No ${target.toLowerCase()} piece can be shown here. Pick another color.`:'No combination works yet. Add more pieces in My Closet.'}];
+  return list.length?list:[{ids:[],emptyMsg:match?`No ${target.toLowerCase()} top, bottom or layer to show. Pick another color.`:'No combination works yet. Add more pieces in My Closet.'}];
 };
 
 const Art=memo(({it})=>it.img?h`<img src=${it.img} alt=${it.name} loading="lazy" class="w-[86%] h-[86%] object-contain"/>`:h`<${G} t=${it.t} c=${it.hex}/>`);
@@ -518,19 +516,21 @@ const Today=({cl,saved,save,markWorn,p,goLookbook,goCloset})=>{
   if(!tones)return h`<h1 class="serif text-5xl">Today’s Look</h1>`;
   const find=id=>cl.find(x=>x.id===id),ORDER={Tops:0,Dresses:0,Bottoms:1,Shoes:2,Outerwear:3},NAME={Tops:'Top',Bottoms:'Bottom',Dresses:'Dress',Shoes:'Shoes',Outerwear:'Layer'};
   const clothes=o.ids.map(orig=>({orig,it:find(swaps[orig]||orig)})).filter(c=>c.it).sort((a,b)=>ORDER[kindOf(a.it)]-ORDER[kindOf(b.it)]);
+  const get=t=>clothes.find(c=>kindOf(c.it)===t)?.it,upper=get('Outerwear')||get('Tops')||get('Dresses');
+  if(upper&&Object.keys(swaps).length)clothes.forEach(c=>{if(kindOf(c.it)==='Shoes'&&!swaps[c.orig])c.it=pickShoe(cl.filter(x=>kindOf(x)==='Shoes'),upper,light)});
   const accPool=cl.filter(x=>kindOf(x)==='Accessories'),accs=o.ids.length?pickAcc(accPool,i):[];
   const all=[...clothes.map(c=>c.it),...accs],ids=all.map(x=>x.id),key=outfitKey(ids);
   const isSaved=saved.some(s=>outfitKey(s.ids)===key);
   const missing=['Watch','Bracelet','Ring'].filter(t=>!accs.some(a=>accType(a)===t)).slice(0,Math.max(0,3-accs.length));
   const untyped=accPool.filter(x=>accType(x)==='Other').length;
   const swap=(orig,cur)=>{
-    const k=kindOf(cur),other=k!=='Shoes'&&clothes.find(c=>kindOf(c.it)===(k==='Bottoms'?'Tops':'Bottoms'));
-    const match=target!=='Any'&&colorMatcher(cl.filter(x=>kindOf(x)!=='Accessories'),target);
-    const keep=!match||clothes.some(c=>c.it.id!==cur.id&&match(c.it));
+    const k=kindOf(cur),other=k==='Bottoms'?get('Outerwear')||get('Tops'):k==='Shoes'?null:get('Bottoms');
+    const match=target!=='Any'&&k!=='Shoes'&&colorMatcher(cl.filter(x=>!['Accessories','Shoes'].includes(kindOf(x))),target);
+    const keep=!match||clothes.some(c=>c.it.id!==cur.id&&kindOf(c.it)!=='Shoes'&&match(c.it));
     const l=cl.filter(x=>kindOf(x)===k&&(x.id===cur.id||((keep||match(x))&&(!other||light(x)!==light(other.it)))));
     setSwaps({...swaps,[orig]:l[(l.findIndex(x=>x.id===cur.id)+1)%l.length].id});
   };
-  const colors=[...new Map(cl.filter(x=>x.color&&kindOf(x)!=='Accessories').map(x=>[x.color.toLowerCase(),x])).values()];
+  const colors=[...new Map(cl.filter(x=>x.color&&!['Accessories','Shoes'].includes(kindOf(x))).map(x=>[x.color.toLowerCase(),x])).values()];
   const WHERE={Watch:'Left wrist',Bracelet:'Right wrist',Ring:'Ring'},start=Math.floor(i/6)*6;
   return h`<div><h1 class="serif text-5xl mb-5">Today’s Look</h1>
   <div class="flex flex-wrap gap-x-8 gap-y-4 mb-4">
