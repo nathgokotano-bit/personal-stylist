@@ -598,18 +598,19 @@ const salt=crypto.getRandomValues(new Uint8Array(16)),hash=await kdf(pw,salt);
 if(first){const [c,l]=await Promise.all([dbGet('closet'),dbGet('lookbook')]);if(c)await dbSet('closet:'+u,c);if(l)await dbSet('lookbook:'+u,l)}
 a[u]={salt:b64(salt),hash,profile:first?ld():null,pw};localStorage.setItem(AK,JSON.stringify(a));return u};
 const logIn=async(name,pw)=>{const u=norm(name),r=accts()[u];if(!r)throw new Error('No account with that username.');if(await kdf(pw,unb64(r.salt))!==r.hash)throw new Error('Wrong password.');if(r.keep!==false){const a=accts();a[u].pw=pw;try{localStorage.setItem(AK,JSON.stringify(a))}catch{}}return u};
+const resetPw=async(name,pw)=>{const u=norm(name),a=accts();if(!a[u])throw new Error('No account with that username on this device.');if(pw.length<6)throw new Error('Password needs at least 6 characters.');const salt=crypto.getRandomValues(new Uint8Array(16));a[u].salt=b64(salt);a[u].hash=await kdf(pw,salt);if(a[u].keep!==false)a[u].pw=pw;localStorage.setItem(AK,JSON.stringify(a));return u};
 const Auth=({done,back})=>{const names=Object.keys(accts());const [mode,setM]=useState(names.length?'in':'up'),[u,setU]=useState(''),[pw,setPw]=useState(''),[pw2,setPw2]=useState(''),[err,setErr]=useState(''),[busy,setB]=useState(false);
-const go=async()=>{setErr('');if(mode==='up'&&pw!==pw2)return setErr('Passwords do not match.');setB(true);try{done(await(mode==='up'?signUp:logIn)(u,pw))}catch(e){setErr(e.message||'Something went wrong.');setB(false)}};
+const go=async()=>{setErr('');if(mode!=='in'&&pw!==pw2)return setErr('Passwords do not match.');setB(true);try{done(await(mode==='up'?signUp:mode==='reset'?resetPw:logIn)(u,pw))}catch(e){setErr(e.message||'Something went wrong.');setB(false)}};
 const key=e=>{if(e.key==='Enter')go()};
 return h`<div class="min-h-screen grid place-items-center p-4"><div class="card p-8 w-full max-w-sm">
-<button class="serif text-4xl mb-1" onClick=${back}>Folio</button><p class="mut text-sm mb-6">${mode==='up'?'Create an account to keep your closet.':'Welcome back. Your closet is waiting.'}</p>
-${mode==='in'&&names.length>0&&h`<div class="flex flex-wrap gap-2 mb-4">${names.map(n=>h`<button key=${n} class="chip ${norm(u)===n?'on':''}" onClick=${()=>setU(n)}>${n}</button>`)}</div>`}
+<button class="serif text-4xl mb-1" onClick=${back}>Folio</button><p class="mut text-sm mb-6">${mode==='up'?'Create an account to keep your closet.':mode==='reset'?'Choose a new password. Your closet stays exactly as it is.':'Welcome back. Your closet is waiting.'}</p>
+${mode!=='up'&&names.length>0&&h`<div class="flex flex-wrap gap-2 mb-4">${names.map(n=>h`<button key=${n} class="chip ${norm(u)===n?'on':''}" onClick=${()=>setU(n)}>${n}</button>`)}</div>`}
 <div class="grid gap-3"><input class="in" placeholder="Username" autocomplete="username" value=${u} onInput=${e=>setU(e.target.value)} onKeyDown=${key}/>
-<input class="in" type="password" placeholder="Password" autocomplete=${mode==='up'?'new-password':'current-password'} value=${pw} onInput=${e=>setPw(e.target.value)} onKeyDown=${key}/>
-${mode==='up'&&h`<input class="in" type="password" placeholder="Confirm password" autocomplete="new-password" value=${pw2} onInput=${e=>setPw2(e.target.value)} onKeyDown=${key}/>`}</div>
+<input class="in" type="password" placeholder=${mode==='reset'?'New password':'Password'} autocomplete=${mode==='in'?'current-password':'new-password'} value=${pw} onInput=${e=>setPw(e.target.value)} onKeyDown=${key}/>
+${mode!=='in'&&h`<input class="in" type="password" placeholder="Confirm password" autocomplete="new-password" value=${pw2} onInput=${e=>setPw2(e.target.value)} onKeyDown=${key}/>`}</div>
 ${err&&h`<p class="text-sm mt-3" role="alert">${err}</p>`}
-<button class="btn p w-full justify-center mt-5" disabled=${busy||!u||!pw} onClick=${go}>${busy?'One moment…':mode==='up'?'Create account':'Log in'}</button>
-<button class="text-sm mut underline mt-4" onClick=${()=>{setM(mode==='up'?'in':'up');setErr('')}}>${mode==='up'?'I already have an account':'Create a new account'}</button></div></div>`};
+<button class="btn p w-full justify-center mt-5" disabled=${busy||!u||!pw} onClick=${go}>${busy?'One moment…':mode==='up'?'Create account':mode==='reset'?'Reset password':'Log in'}</button>
+<div class="flex gap-4 mt-4"><button class="text-sm mut underline" onClick=${()=>{setM(mode==='in'?'up':'in');setErr('')}}>${mode==='in'?'Create a new account':mode==='up'?'I already have an account':'Back to log in'}</button>${mode==='in'&&h`<button class="text-sm mut underline" onClick=${()=>{setM('reset');setErr('')}}>Forgot password?</button>`}</div></div></div>`};
 const setKeep=(u,keep)=>{const a=accts();if(a[u]){a[u].keep=keep;if(!keep)delete a[u].pw;try{localStorage.setItem(AK,JSON.stringify(a))}catch{}}};
 const AccountPage=({user,pf})=>{const [show,setShow]=useState(false),[,bump]=useState(0),r=acct(user),keep=r.keep!==false;
 return h`<div><h1 class="serif text-5xl mb-6">Account</h1><div class="card p-6 max-w-md grid gap-4 text-sm">
