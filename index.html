@@ -1,12 +1,3 @@
-That happened because the `NM` array only had 12 muted neutral shades (`Black`, `White`, `Ivory`, `Camel`, `Taupe`, `Indigo`, `Charcoal`, `Olive`, `Burgundy`, `Sage`, `Blush`, `Tan`), so picking pink on the swatch snapped the name to `"Blush"`, and typing a custom name like `"Pink"` didn't update the swatch or show up as a filterable color unless saved.
-
-Here is the fixed `index.html` where:
-
-1. **Typing any color name** (e.g., `Pink`, `Hot Pink`, `Coral`, `Sky Blue`, `Lavender`, `Yellow`, `Red`, `Purple`, `Mint`, etc.) automatically resolves a matching swatch hex using a broad 60+ color map + browser CSS color parser (`Pink` → `#F4A6B8`) without overwriting what you typed.
-2. **Picking from the color wheel** keeps your exact typed name if you wrote a custom color (instead of forcing `"Blush"` over `"Pink"`), or picks from a much richer preset list (`Black`, `White`, `Ivory`, `Beige`, `Camel`, `Tan`, `Brown`, `Grey`, `Charcoal`, `Navy`, `Blue`, `Sky Blue`, `Green`, `Olive`, `Sage`, `Red`, `Burgundy`, `Pink`, `Blush`, `Coral`, `Orange`, `Yellow`, `Mustard`, `Purple`, `Lavender`).
-3. **Today's Look** includes a **type-in color search/input** right alongside the color chips so you can type `"Pink"` (or click any color you saved) and immediately get pink outfits.
-
-```html
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Folio – AI personal stylist</title>
 <meta name="claude:search" content="Folio is an editorial digital closet and daily outfit stylist. Browse a 16-piece capsule wardrobe, upload a photo to cut out and add a garment, delete pieces you no longer own, and get three non-repeating outfit suggestions suited to menswear or womenswear. Minimal alabaster look, similar to Alta Daily or Stylebook.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
