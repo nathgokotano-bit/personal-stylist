@@ -128,13 +128,14 @@ const accType=x=>{
   return /earring/.test(t)?'Earrings':/watch/.test(t)?'Watch':/bracelet|bangle/.test(t)?'Bracelet':/\brings?\b/.test(t)?'Ring':/necklace|chain|pendant/.test(t)?'Necklace':/glasses|shades/.test(t)?'Eyewear':/\bbag\b|tote|backpack/.test(t)?'Bag':/\bcap\b|\bhat\b/.test(t)?'Hat':/\bbelt\b/.test(t)?'Belt':'Other';
 };
 /* One watch, one bracelet, up to MAX_RINGS rings. Other types only fill up to 3. */
-const pickAcc=(pool,n)=>{
+const pickAcc=(pool,n,must)=>{
   const by=t=>pool.filter(x=>accType(x)===t),out=[];
   const add=t=>{const a=by(t);if(a.length)out.push(a[n%a.length])};
   add('Watch');add('Bracelet');
   const r=by('Ring');for(let k=0;k<Math.min(r.length,MAX_RINGS);k++)out.push(r[(n+k)%r.length]);
   for(const t of ['Necklace','Eyewear','Bag','Hat','Belt','Earrings'])if(out.length<3)add(t);
   if(!out.length)add('Other');
+  if(must&&pool.includes(must)&&!out.includes(must)){const j=out.findIndex(x=>accType(x)===accType(must));if(j>=0)out[j]=must;else{if(out.length>=3)out.pop();out.push(must)}}
   return out;
 };
 const itemRole=x=>isDressItem(x)?'full_body':isTopItem(x)?'base_top':isBottomItem(x)?'bottom':isOuterItem(x)?'mid_outer_layer':isShoeItem(x)?'footwear':'accessory';
@@ -355,7 +356,7 @@ const pickShoe=(shoes,upper,light)=>{
   const score=x=>(light(x)===light(upper)?4:0)+(normColor(x.color)===normColor(upper.color)?2:0)+(/sneaker|canvas/i.test(`${x.name} ${x.sub}`)?1:0)-Math.abs((x.f||3)-2)*.5+(x.fav?1:0)+tie(x);
   return shoes.reduce((a,x)=>!a||score(x)>score(a)?x:a,null);
 };
-const buildRankedOutfits=(cl0,q,profile,target,dressType,layers,tones)=>{
+const buildRankedOutfits=(cl0,q,profile,target,dressType,layers,tones,must)=>{
   const g=profile.gender,cl=cl0.filter(x=>!x.is_deleted&&!(g==='male'&&x.sub==='Skirt')&&!(g!=='female'&&isDressItem(x)));
   /* The picked colour must be on a top, bottom, dress or layer. Shoes never count. */
   const match=target==='Any'?null:colorMatcher(cl.filter(x=>!['Accessories','Shoes'].includes(kindOf(x))),target),has=x=>!!(match&&x&&match(x));
@@ -371,16 +372,20 @@ const buildRankedOutfits=(cl0,q,profile,target,dressType,layers,tones)=>{
     if(!t.length||!b.length)return[{ids:[],emptyMsg:'Add at least one top and one bottom in My Closet to see outfits.'}];
     cores=t.flatMap(x=>b.map(y=>[x,y]));
   }
+  const star=cl.find(x=>x.id===must),sk=kindOf(star);
   const addedLayer=!!match&&layers!=='always'&&!cores.some(x=>x.some(has))&&outers.some(has);
-  const layered=(layers==='always'||addedLayer)&&outers.length>0;
+  const layered=(layers==='always'||addedLayer||sk==='Outerwear')&&outers.length>0;
   let fits=cores.flatMap(core=>(layered?outers:[null]).map(ou=>({core,ou}))).filter(({core,ou})=>!match||core.some(has)||has(ou));
   /* Light/dark: 0 = layer and top both oppose the bottom, 1 = only the visible layer does, 2 = no contrast */
   const level=({core,ou})=>{if(dress)return 0;const b=light(core[1]);return light(ou||core[0])===b?2:light(core[0])===b?1:0};
+  if(['Tops','Bottoms','Dresses'].includes(sk))fits=fits.filter(x=>x.core.includes(star));
+  if(sk==='Outerwear')fits=fits.filter(x=>x.ou===star);
   const low=Math.min(...fits.map(level));
   fits=fits.filter(x=>level(x)===low);
+  if(sk==='Shoes'){const m=fits.filter(x=>light(x.ou||x.core[0])===light(star));if(m.length)fits=m}
   const c=[],used={},list=[],n=k=>used[k]||0,pair=x=>x.core.map(y=>y.id).join('+');
   for(const {core,ou} of fits){
-    const sh=pickShoe(shoes,ou||core[0],light),its=[...core,sh,ou].filter(Boolean);
+    const sh=sk==='Shoes'?star:pickShoe(shoes,ou||core[0],light),its=[...core,sh,ou].filter(Boolean);
     const res=score_outfit(its,profile,{temp:HOT});
     if(res.rejected)continue;
     const rank=Math.random()*10+(its.some(x=>x.fav)?3:0)-(core.some(x=>HEAVY.test(`${x.name} ${x.mat||''}`))?10:0);
@@ -503,22 +508,24 @@ ${m&&h`<${AddModal} onClose=${()=>setM(false)} onSave=${x=>{add(x);setM(false)}}
 };
 
 const Chips=({label,opts,val,set})=>h`<div><p class="text-xs mut mb-2">${label}</p><div class="flex flex-wrap gap-2">${opts.map(([k,l])=>h`<button type="button" key=${k} class="chip ${val===k?'on':''}" onClick=${()=>set(k)}>${l}</button>`)}</div></div>`;
-const Today=({cl,saved,save,markWorn,p,goLookbook,goCloset})=>{
+const Today=({cl,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFeatured})=>{
+  const star=cl.find(x=>x.id===featured),starKind=kindOf(star);
   const occList=p?.gender==='female'?['Washday casual outfit','Dress']:['Washday casual outfit'];
-  const [q,setQ]=useState('Washday casual outfit'),[dressType,setDressType]=useState('All'),[color,setColor]=useState('Any'),[layers,setLayers]=useState('none'),[idx,setIdx]=useState(0),[swaps,setSwaps]=useState({}),[worn,setWorn]=useState('');
+  const [q,setQ]=useState(starKind==='Dresses'&&p?.gender==='female'?'Dress':'Washday casual outfit'),[dressType,setDressType]=useState('All'),[color,setColor]=useState('Any'),[layers,setLayers]=useState(starKind==='Outerwear'?'always':'none'),[idx,setIdx]=useState(0),[swaps,setSwaps]=useState({}),[worn,setWorn]=useState('');
   const occ=occList.includes(q)?q:occList[0],target=color.trim()||'Any';
   const tones=useTones(cl),light=x=>isLight(x,tones||{});
   const sig=cl.map(x=>[x.id,x.cat,x.sub,x.name,x.color,x.hex,x.f,x.volume,x.fav].join()).join(';');
-  const outs=useMemo(()=>tones?buildRankedOutfits(cl,occ,p,target,dressType,layers,tones):[{ids:[]}],[sig,tones,occ,p.gender,p.skin_undertone,p.preferred_vibe,target,dressType,layers]);
+  const outs=useMemo(()=>tones?buildRankedOutfits(cl,occ,p,target,dressType,layers,tones,featured):[{ids:[]}],[sig,tones,featured,occ,p.gender,p.skin_undertone,p.preferred_vibe,target,dressType,layers]);
   const i=idx%outs.length,o=outs[i];
   const go=n=>{setIdx((n+outs.length)%outs.length);setSwaps({})};
   const reset=fn=>v=>{fn(v);setIdx(0);setSwaps({})};
+  const pickColor=v=>{clearFeatured();reset(setColor)(v)};
   if(!tones)return h`<h1 class="serif text-5xl">Today’s Look</h1>`;
   const find=id=>cl.find(x=>x.id===id),ORDER={Tops:0,Dresses:0,Bottoms:1,Shoes:2,Outerwear:3},NAME={Tops:'Top',Bottoms:'Bottom',Dresses:'Dress',Shoes:'Shoes',Outerwear:'Layer'};
   const clothes=o.ids.map(orig=>({orig,it:find(swaps[orig]||orig)})).filter(c=>c.it).sort((a,b)=>ORDER[kindOf(a.it)]-ORDER[kindOf(b.it)]);
   const get=t=>clothes.find(c=>kindOf(c.it)===t)?.it,upper=get('Outerwear')||get('Tops')||get('Dresses');
-  if(upper&&Object.keys(swaps).length)clothes.forEach(c=>{if(kindOf(c.it)==='Shoes'&&!swaps[c.orig])c.it=pickShoe(cl.filter(x=>kindOf(x)==='Shoes'),upper,light)});
-  const accPool=cl.filter(x=>kindOf(x)==='Accessories'),accs=o.ids.length?pickAcc(accPool,i):[];
+  if(upper&&Object.keys(swaps).length)clothes.forEach(c=>{if(kindOf(c.it)==='Shoes'&&!swaps[c.orig]&&c.it.id!==featured)c.it=pickShoe(cl.filter(x=>kindOf(x)==='Shoes'),upper,light)});
+  const accPool=cl.filter(x=>kindOf(x)==='Accessories'),accs=o.ids.length?pickAcc(accPool,i,star):[];
   const all=[...clothes.map(c=>c.it),...accs],ids=all.map(x=>x.id),key=outfitKey(ids);
   const isSaved=saved.some(s=>outfitKey(s.ids)===key);
   const missing=['Watch','Bracelet','Ring'].filter(t=>!accs.some(a=>accType(a)===t)).slice(0,Math.max(0,3-accs.length));
@@ -533,15 +540,16 @@ const Today=({cl,saved,save,markWorn,p,goLookbook,goCloset})=>{
   const colors=[...new Map(cl.filter(x=>x.color&&!['Accessories','Shoes'].includes(kindOf(x))).map(x=>[x.color.toLowerCase(),x])).values()];
   const WHERE={Watch:'Left wrist',Bracelet:'Right wrist',Ring:'Ring'},start=Math.floor(i/6)*6;
   return h`<div><h1 class="serif text-5xl mb-5">Today’s Look</h1>
+  ${star&&h`<div class="flex flex-wrap items-center gap-3 mb-4"><p class="text-sm">Styling your new piece: <strong>${star.name}</strong></p><button type="button" class="chip" onClick=${clearFeatured}>Show all looks</button></div>`}
   <div class="flex flex-wrap gap-x-8 gap-y-4 mb-4">
-    <${Chips} label="Occasion" opts=${occList.map(x=>[x,x])} val=${occ} set=${reset(setQ)}/>
-    <div><${Chips} label="Layers" opts=${[['none','No layers'],['always','With a layer']]} val=${layers} set=${v=>v===layers?go(i+1):reset(setLayers)(v)}/><p class="text-xs mut mt-2">Tap again for another fit.</p></div>
+    <${Chips} label="Occasion" opts=${occList.map(x=>[x,x])} val=${occ} set=${v=>{if(v!==occ){clearFeatured();reset(setQ)(v)}}}/>
+    <div><${Chips} label="Layers" opts=${[['none','No layers'],['always','With a layer']]} val=${layers} set=${v=>{if(v==='none'&&starKind==='Outerwear')clearFeatured();v===layers?go(i+1):reset(setLayers)(v)}}/><p class="text-xs mut mt-2">Tap again for another fit.</p></div>
   </div>
   ${occ==='Dress'&&h`<div class="mb-4"><${Chips} label="Dress type" opts=${['All',...DRESS_TYPES].map(x=>[x,x])} val=${dressType} set=${reset(setDressType)}/></div>`}
   <div class="flex flex-wrap items-center gap-2 mb-6">
-    <button type="button" class="chip ${target==='Any'?'on':''}" onClick=${()=>reset(setColor)('Any')}>Any color</button>
-    ${colors.map(c=>h`<button type="button" key=${c.color} title=${c.color} aria-label=${c.color} onClick=${()=>reset(setColor)(c.color)} class="w-7 h-7 rounded-full" style=${{background:c.hex,border:'1px solid var(--mut)',boxShadow:target.toLowerCase()===c.color.toLowerCase()?'0 0 0 2px var(--bg),0 0 0 4px var(--ink)':'none'}}></button>`)}
-    <input class="in" style=${{width:'11rem'}} placeholder="Or type a color" value=${color==='Any'?'':color} onInput=${e=>reset(setColor)(e.target.value||'Any')}/>
+    <button type="button" class="chip ${target==='Any'?'on':''}" onClick=${()=>pickColor('Any')}>Any color</button>
+    ${colors.map(c=>h`<button type="button" key=${c.color} title=${c.color} aria-label=${c.color} onClick=${()=>pickColor(c.color)} class="w-7 h-7 rounded-full" style=${{background:c.hex,border:'1px solid var(--mut)',boxShadow:target.toLowerCase()===c.color.toLowerCase()?'0 0 0 2px var(--bg),0 0 0 4px var(--ink)':'none'}}></button>`)}
+    <input class="in" style=${{width:'11rem'}} placeholder="Or type a color" value=${color==='Any'?'':color} onInput=${e=>pickColor(e.target.value||'Any')}/>
   </div>
   ${!o.ids.length?h`<div class="card p-8 text-center max-w-md"><p class="mut text-sm mb-4">${o.emptyMsg}</p><button type="button" class="btn p" onClick=${goCloset}>Open My Closet</button></div>`:h`<div class="grid lg:grid-cols-[1.1fr_1fr] gap-6 items-start">
   <div class="card p-3">
@@ -606,6 +614,7 @@ const App=()=>{
   const setP=x=>{setPf(x);setEdit(false);try{localStorage.setItem('folio:profile',JSON.stringify(x))}catch{}};
   const remove=id=>{const n=cl.map(x=>x.id===id?{...x,is_deleted:true}:x);setUndo(cl.find(x=>x.id===id));setCl(n);setSaved(flag(n,saved));clearTimeout(tm.current);tm.current=setTimeout(()=>setUndo(null),6000)};
   const back=()=>{const n=cl.map(x=>x.id===undo.id?{...x,is_deleted:false}:x);setCl(n);setSaved(flag(n,saved));setUndo(null)};
+  const [fresh,setFresh]=useState(null),[note,setNote]=useState(false),nt=useRef();
   const act=useMemo(()=>cl.filter(x=>!x.is_deleted).map(x=>{const k=kindOf(x);return x.cat==='Tops'&&k!=='Tops'?{...x,cat:k,sub:k==='Accessories'?accType(x):k}:x}),[cl]);
 
   if(view==='landing')return h`<${Landing} go=${go}/>`;
@@ -618,7 +627,8 @@ ${TABS.map(([k,l,ic])=>h`<button key=${k} onClick=${()=>setTab(k)} class="flex i
 ${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap"><${I} n="user" s=${16}/>${pf.name}</button>`}
 <button type="button" onClick=${downloadOrInstall} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap mut hover:opacity-80"><${I} n="download" s=${16}/>Download app</button>
 ${dlMsg&&h`<p class="text-xs mut px-3 mt-1 max-w-[14rem]">${dlMsg}</p>`}</nav>
-<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>setCl([x,...cl])} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} markWorn=${markWorn} p=${pf||{name:'',gender:'non_binary',skin_undertone:'neutral',preferred_vibe:'smart_casual'}} goLookbook=${()=>setTab('lookbook')} goCloset=${()=>setTab('closet')}/>`}</main>
+<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>{setCl([x,...cl]);setFresh(x.id);setNote(true);clearTimeout(nt.current);nt.current=setTimeout(()=>setNote(false),8000)}} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} markWorn=${markWorn} p=${pf||{name:'',gender:'non_binary',skin_undertone:'neutral',preferred_vibe:'smart_casual'}} goLookbook=${()=>setTab('lookbook')} goCloset=${()=>setTab('closet')} featured=${fresh} clearFeatured=${()=>setFresh(null)}/>`}</main>
+${note&&fresh&&!undo&&tab==='closet'&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-3 text-sm z-40 whitespace-nowrap">Your new outfit is ready<button type="button" class="btn p" onClick=${()=>{setNote(false);setTab('today')}}>See outfit</button></div>`}
 ${(!pf||edit)&&h`<${ProfileModal} p=${edit?pf:null} onSave=${setP} onClose=${()=>setEdit(false)}/>`}
 ${undo&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-4 text-sm z-40">Removed ${undo.name}<button class="underline" onClick=${back}>Undo</button></div>`}</div>`;
 };
