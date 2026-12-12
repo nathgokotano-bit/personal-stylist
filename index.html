@@ -1,6 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Folio – AI personal stylist</title>
-<meta name="claude:search" content="Folio is an editorial digital closet and daily outfit stylist. Browse a 16-piece capsule wardrobe, upload a photo to cut out and add a garment, delete pieces you no longer own, and get ranked outfit suggestions suited to menswear, womenswear, or non-binary styling. Minimal alabaster look.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
@@ -10,58 +9,40 @@
 :root{--bg:#FAF9F6;--card:#fff;--ink:#141414;--line:#E8E6E1;--tile:#F4F2ED;--acc:#B8A58B;--mut:#77736B;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121211;--card:#1b1b1a;--ink:#F1EFE9;--line:#2e2d2a;--tile:#252420;--acc:#C9B79C;--mut:#9d988e}}
 :root[data-theme="dark"]{--bg:#121211;--card:#1b1b1a;--ink:#F1EFE9;--line:#2e2d2a;--tile:#252420;--acc:#C9B79C;--mut:#9d988e}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;margin:0}
 .serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;letter-spacing:-.01em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
 .tile{background:var(--tile);border-radius:10px;aspect-ratio:1;display:grid;place-items:center}
-.btn{padding:.6rem 1.1rem;border-radius:999px;border:1px solid var(--ink);font-size:.85rem;display:inline-flex;gap:.45rem;align-items:center;transition:background .2s,opacity .2s;cursor:pointer}
-.btn.p{background:var(--ink);color:var(--bg)}.btn:not(.p):hover{background:var(--tile)}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.chip{padding:.35rem .85rem;border-radius:999px;border:1px solid var(--line);font-size:.8rem;background:var(--card)}
+.btn{padding:.6rem 1.1rem;border-radius:999px;border:1px solid var(--ink);font-size:.85rem;display:inline-flex;gap:.45rem;align-items:center;transition:background .15s,opacity .15s;cursor:pointer}
+.btn.p{background:var(--ink);color:var(--bg)}.btn:not(.p):hover{background:var(--tile)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.chip{padding:.35rem .85rem;border-radius:999px;border:1px solid var(--line);font-size:.8rem;background:var(--card);cursor:pointer}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .in{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:.55rem .75rem;width:100%;font-size:.9rem}
-.mut{color:var(--mut)}.nav a,.nav button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mut{color:var(--mut)}
 </style></head><body><div id="root"></div>
 <script>
-const {useState,useRef,useEffect,useMemo}=React,h=htm.bind(React.createElement);
-const P={plus:['M5 12h14','M12 5v14'],x:['M18 6 6 18','m6 6 12 12'],shuffle:['M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22','m18 2 4 4-4 4','M2 6h1.9c1.5 0 2.9.9 3.6 2.2','M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8','m18 14 4 4-4 4'],heart:['M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'],sun:['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8','M12 2v2','M12 20v2','m4.93 4.93 1.41 1.41','m17.66 17.66 1.41 1.41','M2 12h2','M20 12h2','m6.34 17.66-1.41 1.41','m19.07 4.93-1.41 1.41'],sparkles:['m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z'],upload:['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4','m17 8-5-5-5 5','M12 3v12'],check:['M20 6 9 17l-5-5'],plane:['M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'],shirt:['M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z'],layers:['m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z','m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65','m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'],arrow:['M5 12h14','m12 5 7 7-7 7']};
-P.trash=['M3 6h18','M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6','M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2','M10 11v6','M14 11v6'];
-P.user=['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2','M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8'];
-P.edit=['M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z','m15 5 4 4'];
-const I=({n,s=18,f})=>h`<svg width=${s} height=${s} viewBox="0 0 24 24" fill=${f||'none'} stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n].map((d,i)=>h`<path key=${i} d=${d}/>`)}</svg>`;
-
-const SH={
-  tee:'M30 14L42 10Q50 20 58 10L70 14L90 36L78 46L68 38V108H32V38L22 46L10 36Z',
-  knit:'M28 16Q50 26 72 16L94 62L82 68L70 42V106H30V42L18 68L6 62Z',
-  pantW:'M30 8H70L86 114H54L50 36L46 114H14Z',
-  pantS:'M32 8H68L66 114H53L50 36L47 114H34Z',
-  skirt:'M34 10H66L90 112H10Z',
-  dress:'M34 10Q50 22 66 10L74 36L92 114H8L26 36Z',
-  blazer:'M30 12L42 8L50 36L58 8L70 12L92 44L86 112H14L8 44Z',
-  coat:'M30 8L42 5L50 32L58 5L70 8L94 40L88 118H12L6 40Z',
-  loafer:'M8 84Q8 60 28 58L50 60Q76 62 92 76Q98 82 92 90H8Z',
-  sneaker:'M8 88L10 52Q24 48 32 58L48 64Q76 66 92 80V90H8Z',
-  tote:'M16 44H84L90 108H10Z',
-  mini:'M20 58H80L84 104H16Z'
+const {useState,useRef,useEffect,useMemo,memo}=React,h=htm.bind(React.createElement);
+const P={
+  plus:['M5 12h14','M12 5v14'],x:['M18 6 6 18','m6 6 12 12'],
+  heart:['M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'],
+  sparkles:['m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z'],
+  upload:['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4','m17 8-5-5-5 5','M12 3v12'],
+  check:['M20 6 9 17l-5-5'],
+  shirt:['M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z'],
+  arrow:['M5 12h14','m12 5 7 7-7 7'],
+  trash:['M3 6h18','M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6','M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2','M10 11v6','M14 11v6'],
+  user:['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2','M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8'],
+  edit:['M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z','m15 5 4 4'],
+  bookmark:['m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z']
 };
+const I=({n,s=18,f})=>h`<svg width=${s} height=${s} viewBox="0 0 24 24" fill=${f||'none'} stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${P[n].map((d,i)=>h`<path key=${i} d=${d}/>`)}</svg>`;
+
+const SH={tee:'M30 14L42 10Q50 20 58 10L70 14L90 36L78 46L68 38V108H32V38L22 46L10 36Z',knit:'M28 16Q50 26 72 16L94 62L82 68L70 42V106H30V42L18 68L6 62Z',pantW:'M30 8H70L86 114H54L50 36L46 114H14Z',pantS:'M32 8H68L66 114H53L50 36L47 114H34Z',skirt:'M34 10H66L90 112H10Z',dress:'M34 10Q50 22 66 10L74 36L92 114H8L26 36Z',blazer:'M30 12L42 8L50 36L58 8L70 12L92 44L86 112H14L8 44Z',coat:'M30 8L42 5L50 32L58 5L70 8L94 40L88 118H12L6 40Z',loafer:'M8 84Q8 60 28 58L50 60Q76 62 92 76Q98 82 92 90H8Z',sneaker:'M8 88L10 52Q24 48 32 58L48 64Q76 66 92 80V90H8Z',tote:'M16 44H84L90 108H10Z',mini:'M20 58H80L84 104H16Z'};
 SH.shirt=SH.tee;
-const X={
-  shirt:'M42 10L50 26L58 10M50 26V108',
-  knit:'M30 98H70',
-  skirt:'M42 10L30 112M50 10V112M58 10L70 112',
-  dress:'M26 36Q50 44 74 36M50 36V114',
-  blazer:'M50 36V112M42 8L40 50M58 8L60 50',
-  coat:'M10 70H90M50 32V118',
-  loafer:'M8 90H92M40 62Q48 70 62 68',
-  sneaker:'M8 84H92M30 60L44 70',
-  tote:'M34 44Q34 14 50 14Q66 14 66 44',
-  mini:'M20 58Q50 82 80 58M30 58Q50 14 70 58'
-};
-const G=({t,c})=>h`<svg viewBox="0 0 100 120" class="w-[80%] h-[80%]" role="img" aria-hidden="true">${t==='shades'?h`<g fill=${c} stroke="rgba(0,0,0,.25)"><ellipse cx="30" cy="62" rx="20" ry="15"/><ellipse cx="70" cy="62" rx="20" ry="15"/><path d="M50 58Q50 54 50 58M48 56H52" fill="none"/></g>`:h`<path d=${SH[t]||SH.tee} fill=${c} stroke="rgba(0,0,0,.22)" stroke-width="1" stroke-linejoin="round"/>`}${(X[t]||X.shirt)&&h`<path d=${X[t]||X.shirt} fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1" stroke-linecap="round"/>`}</svg>`;
+const X={shirt:'M42 10L50 26L58 10M50 26V108',knit:'M30 98H70',skirt:'M42 10L30 112M50 10V112M58 10L70 112',dress:'M26 36Q50 44 74 36M50 36V114',blazer:'M50 36V112M42 8L40 50M58 8L60 50',coat:'M10 70H90M50 32V118',loafer:'M8 90H92M40 62Q48 70 62 68',sneaker:'M8 84H92M30 60L44 70',tote:'M34 44Q34 14 50 14Q66 14 66 44',mini:'M20 58Q50 82 80 58M30 58Q50 14 70 58'};
+const G=({t,c})=>h`<svg viewBox="0 0 100 120" class="w-[80%] h-[80%]">${t==='shades'?h`<g fill=${c} stroke="rgba(0,0,0,.25)"><ellipse cx="30" cy="62" rx="20" ry="15"/><ellipse cx="70" cy="62" rx="20" ry="15"/><path d="M50 58H52" fill="none"/></g>`:h`<path d=${SH[t]||SH.tee} fill=${c} stroke="rgba(0,0,0,.22)" stroke-width="1" stroke-linejoin="round"/>`}${(X[t]||X.shirt)&&h`<path d=${X[t]||X.shirt} fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1" stroke-linecap="round"/>`}</svg>`;
 
-const mk=(id,name,brand,cat,sub,color,hex,s,f,mat,fit,t,forGender)=>({id,name,brand,cat,sub,color,hex,s,f,mat,fit,t,forGender});
+const mk=(id,name,brand,cat,sub,color,hex,s,f,mat,fit,t)=>({id,name,brand,cat,sub,color,hex,s,f,mat,fit,t});
 const SEED=[
   mk('1','Boxy Cotton Tee','Éterne','Tops','T-shirt','Ivory','#EFE9DC','all',2,'Cotton','relaxed','tee'),
   mk('2','Poplin Shirt','Maison Lune','Tops','Shirt','White','#F7F6F2','warm',3,'Cotton poplin','regular','shirt'),
@@ -69,7 +50,7 @@ const SEED=[
   mk('4','Ribbed Tank','Éterne','Tops','Tank','Black','#1B1B1B','warm',2,'Cotton rib','slim','tee'),
   mk('5','Wide-Leg Trouser','Maison Lune','Bottoms','Trousers','Charcoal','#3B3B3E','all',4,'Wool blend','wide','pantW'),
   mk('6','Straight Jean','Oren','Bottoms','Jeans','Indigo','#3F5273','all',2,'Denim','regular','pantS'),
-  mk('7','Pleated Midi Skirt','Vale','Bottoms','Skirt','Cream','#E6DCC6','warm',3,'Satin','flowy','skirt','female'),
+  mk('7','Pleated Midi Skirt','Vale','Bottoms','Skirt','Cream','#E6DCC6','warm',3,'Satin','flowy','skirt'),
   mk('8','Tapered Trouser','Vale','Bottoms','Trousers','Taupe','#A89886','all',4,'Crepe','slim','pantS'),
   mk('9','Tailored Blazer','Maison Lune','Outerwear','Blazer','Black','#1B1B1B','all',5,'Wool','structured','blazer'),
   mk('10','Belted Trench','Oren','Outerwear','Coat','Stone','#CDBFA6','cool',4,'Gabardine','long','coat'),
@@ -79,243 +60,111 @@ const SEED=[
   mk('14','Structured Tote','Oren','Accessories','Bag','Espresso','#4A3B32','all',4,'Grain leather','structured','tote'),
   mk('15','Mini Shoulder Bag','Éterne','Accessories','Bag','Cream','#E3D6BF','all',3,'Leather','soft','mini'),
   mk('16','Acetate Sunglasses','Maison Lune','Accessories','Eyewear','Tortoise','#5B4130','warm',2,'Acetate','round','shades'),
-  mk('17','Satin Midi Dress','Vale','Dresses','Midi Dress','Blush','#E3C7C0','warm',3,'Satin','flowy','dress','female'),
-  mk('18','Linen Wrap Dress','Maison Lune','Dresses','Wrap Dress','Ivory','#EFE9DC','warm',3,'Linen','relaxed','dress','female'),
-  mk('19','Ribbed Knit Slip Dress','Oren','Dresses','Slip Dress','Espresso','#4A3B32','all',3,'Viscose blend','slim','dress','female')
+  mk('17','Satin Midi Dress','Vale','Dresses','Midi Dress','Blush','#E3C7C0','warm',3,'Satin','flowy','dress'),
+  mk('18','Linen Wrap Dress','Maison Lune','Dresses','Wrap Dress','Ivory','#EFE9DC','warm',3,'Linen','relaxed','dress'),
+  mk('19','Ribbed Knit Slip Dress','Oren','Dresses','Slip Dress','Espresso','#4A3B32','all',3,'Viscose blend','slim','dress')
 ];
-const CATS=['Tops','Bottoms','Dresses','Outerwear','Shoes','Accessories'];
-const ORD=['Outerwear','Tops','Bottoms','Dresses','Shoes','Accessories'];
-const DRESS_TYPES=['Midi Dress','Wrap Dress','Slip Dress','Maxi Dress','Mini Dress'];
+const CATS=['Tops','Bottoms','Dresses','Outerwear','Shoes','Accessories'],ORD=['Outerwear','Tops','Bottoms','Dresses','Shoes','Accessories'],DRESS_TYPES=['Midi Dress','Wrap Dress','Slip Dress','Maxi Dress','Mini Dress'];
 
-/* ---------- Device Storage (IndexedDB with localStorage fallback) ---------- */
-const DB_NAME='folio-device-db',STORE='kv';
-const openDB=()=>new Promise((ok,no)=>{
-  if(!window.indexedDB)return no(new Error('no-idb'));
-  const req=indexedDB.open(DB_NAME,1);
-  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};
-  req.onsuccess=()=>ok(req.result);
-  req.onerror=()=>no(req.error);
-});
-const dbGet=async k=>{
-  try{
-    const db=await openDB();
-    return await new Promise((ok,no)=>{
-      const tx=db.transaction(STORE,'readonly'),rq=tx.objectStore(STORE).get(k);
-      rq.onsuccess=()=>ok(rq.result!==undefined?rq.result:null);
-      rq.onerror=()=>no(rq.error);
-    });
-  }catch(e){
-    try{const v=localStorage.getItem('folio:'+k);return v?JSON.parse(v):null}catch(_){return null}
-  }
-};
-const dbSet=async(k,val)=>{
-  try{
-    const db=await openDB();
-    await new Promise((ok,no)=>{
-      const tx=db.transaction(STORE,'readwrite');
-      tx.objectStore(STORE).put(val,k);
-      tx.oncomplete=()=>ok();
-      tx.onerror=()=>no(tx.error);
-    });
-  }catch(e){
-    try{localStorage.setItem('folio:'+k,JSON.stringify(val))}catch(_){}
-  }
-};
+/* ---------- Storage ---------- */
+const openDB=()=>new Promise((ok,no)=>{if(!window.indexedDB)return no();const r=indexedDB.open('folio-device-db',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};r.onsuccess=()=>ok(r.result);r.onerror=no});
+const dbGet=async k=>{try{const db=await openDB();return await new Promise((ok,no)=>{const rq=db.transaction('kv','readonly').objectStore('kv').get(k);rq.onsuccess=()=>ok(rq.result??null);rq.onerror=no})}catch{try{return JSON.parse(localStorage.getItem('folio:'+k))}catch{return null}}};
+const dbSet=async(k,v)=>{try{const db=await openDB();await new Promise((ok,no)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=ok;tx.onerror=no})}catch{try{localStorage.setItem('folio:'+k,JSON.stringify(v))}catch{}}};
 
-/* ---------- Color & Outfit Engine ---------- */
-const NM=[
-  ['Black','#1B1B1B'],['White','#F4F2EC'],['Ivory','#EFE9DC'],['Cream','#F2EAD3'],
-  ['Beige','#D8C9B4'],['Camel','#B98E5E'],['Tan','#A47C57'],['Taupe','#A89886'],
-  ['Brown','#5C4033'],['Espresso','#4A3B32'],['Grey','#8E8E93'],['Charcoal','#3B3B3E'],
-  ['Navy','#1F2E4D'],['Indigo','#3F5273'],['Blue','#2F6FED'],['Sky Blue','#7CC4FA'],
-  ['Teal','#2A7B7B'],['Green','#2E6F40'],['Olive','#6B6B47'],['Sage','#9AA58B'],
-  ['Mint','#98D8C8'],['Red','#C82829'],['Burgundy','#6D2B35'],['Maroon','#5C1A24'],
-  ['Pink','#F4A6B8'],['Hot Pink','#FF4F9A'],['Blush','#E3C7C0'],['Rose','#D97A8B'],
-  ['Coral','#F27A63'],['Orange','#E66A2C'],['Rust','#A8442A'],['Yellow','#F2C94C'],
-  ['Mustard','#C89B2B'],['Gold','#D4AF37'],['Purple','#6E4499'],['Lavender','#B8A1D9'],
-  ['Lilac','#C8A2C8'],['Silver','#C0C0C0']
-];
-
-const QUICK_CHIPS=[
-  'Black','White','Ivory','Beige','Camel','Tan','Brown','Grey','Charcoal',
-  'Navy','Blue','Sky Blue','Green','Olive','Sage','Red','Burgundy',
-  'Pink','Hot Pink','Blush','Coral','Orange','Yellow','Mustard','Purple','Lavender'
-].map(name=>NM.find(([n])=>n===name)).filter(Boolean);
-
+/* ---------- Colors & Ranking ---------- */
+const NM=[['Black','#1B1B1B'],['White','#F4F2EC'],['Ivory','#EFE9DC'],['Cream','#F2EAD3'],['Beige','#D8C9B4'],['Camel','#B98E5E'],['Tan','#A47C57'],['Taupe','#A89886'],['Brown','#5C4033'],['Espresso','#4A3B32'],['Grey','#8E8E93'],['Charcoal','#3B3B3E'],['Navy','#1F2E4D'],['Indigo','#3F5273'],['Blue','#2F6FED'],['Sky Blue','#7CC4FA'],['Teal','#2A7B7B'],['Green','#2E6F40'],['Olive','#6B6B47'],['Sage','#9AA58B'],['Mint','#98D8C8'],['Red','#C82829'],['Burgundy','#6D2B35'],['Maroon','#5C1A24'],['Pink','#F4A6B8'],['Hot Pink','#FF4F9A'],['Blush','#E3C7C0'],['Rose','#D97A8B'],['Coral','#F27A63'],['Orange','#E66A2C'],['Rust','#A8442A'],['Yellow','#F2C94C'],['Mustard','#C89B2B'],['Gold','#D4AF37'],['Purple','#6E4499'],['Lavender','#B8A1D9'],['Lilac','#C8A2C8'],['Silver','#C0C0C0']];
+const QUICK_CHIPS=['Black','White','Ivory','Beige','Camel','Tan','Brown','Grey','Charcoal','Navy','Blue','Sky Blue','Green','Olive','Sage','Red','Burgundy','Pink','Hot Pink','Blush','Coral','Orange','Yellow','Mustard','Purple','Lavender'].map(n=>NM.find(([x])=>x===n)).filter(Boolean);
 const rgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
 const toHex=c=>c?'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('').toUpperCase():'#A89886';
-
-const near=c=>{
-  const match=NM.map(([n,x])=>[n,x,Math.hypot(...rgb(x).map((v,i)=>v-c[i]))]).sort((a,b)=>a[2]-b[2])[0];
-  return{color:match[0],hex:match[2]<48?match[1]:toHex(c)};
+const near=c=>{const m=NM.map(([n,x])=>[n,x,Math.hypot(...rgb(x).map((v,i)=>v-c[i]))]).sort((a,b)=>a[2]-b[2])[0];return{color:m[0],hex:m[2]<48?m[1]:toHex(c)}};
+const colorNameToHex=(raw,fb)=>{
+  const low=(raw||'').trim().toLowerCase();if(!low)return fb||'#A89886';
+  const m=NM.find(([n])=>n.toLowerCase()===low)||NM.find(([n])=>low.includes(n.toLowerCase())||n.toLowerCase().includes(low));
+  if(m)return m[1];
+  try{const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle='#010203';ctx.fillStyle=low.replace(/\s+/g,'');if(ctx.fillStyle!=='#010203')return ctx.fillStyle.toUpperCase()}catch{}
+  return fb||'#A89886';
 };
-
-const colorNameToHex=(rawName,fallbackHex)=>{
-  const clean=(rawName||'').trim();
-  if(!clean)return fallbackHex||'#A89886';
-  const low=clean.toLowerCase();
-  const exact=NM.find(([n])=>n.toLowerCase()===low);
-  if(exact)return exact[1];
-  const partial=NM.find(([n])=>low.includes(n.toLowerCase())||n.toLowerCase().includes(low));
-  if(partial)return partial[1];
-  try{
-    const ctx=document.createElement('canvas').getContext('2d');
-    ctx.fillStyle='#010203';
-    ctx.fillStyle=low.replace(/\s+/g,'');
-    if(ctx.fillStyle!=='#010203')return ctx.fillStyle.toUpperCase();
-  }catch(_){}
-  return fallbackHex||'#A89886';
-};
-
 const NEUTRALS=new Set(['black','white','ivory','cream','stone','taupe','charcoal','espresso','grey','gray','beige','tan','camel','silver']);
-const colorMatches=(item,target)=>{
-  if(!target||target==='Any')return true;
-  const ic=(item.color||'').trim().toLowerCase();
-  const tc=target.trim().toLowerCase();
+const isDressItem=x=>x&&(x.cat==='Dresses'||/dress/i.test(`${x.sub||''} ${x.name||''}`));
+const outfitKey=ids=>[...(ids||[])].sort().join('|');
+const colorMatches=(it,t)=>{
+  if(!t||t==='Any')return true;
+  const ic=(it.color||'').trim().toLowerCase(),tc=t.trim().toLowerCase();
   if(!ic)return false;
   if(ic===tc||ic.includes(tc)||tc.includes(ic))return true;
-  const targetHex=colorNameToHex(target,null);
-  if(item.hex&&targetHex&&/^#[0-9a-f]{6}$/i.test(item.hex)&&/^#[0-9a-f]{6}$/i.test(targetHex)){
-    if(Math.hypot(...rgb(targetHex).map((v,i)=>v-rgb(item.hex)[i]))<68)return true;
-  }
-  return false;
+  const th=colorNameToHex(t,null);
+  return !!(it.hex&&th&&/^#[0-9a-f]{6}$/i.test(it.hex)&&/^#[0-9a-f]{6}$/i.test(th)&&Math.hypot(...rgb(th).map((v,i)=>v-rgb(it.hex)[i]))<68);
 };
-
-const isDressItem=x=>x&&(x.cat==='Dresses'||/dress/i.test(x.sub||'')||/dress/i.test(x.name||''));
-
 const harmonyBonus=(its,target)=>{
   let sc=0;
-  if(target&&target!=='Any'){
-    const hits=its.filter(x=>colorMatches(x,target)).length;
-    if(hits===0)return -100;
-    sc+=hits*6;
-  }
-  const cols=its.map(x=>(x.color||'').toLowerCase());
-  const uniq=new Set(cols.filter(Boolean));
-  if(uniq.size<=3)sc+=2;
-  const nonNeutral=cols.filter(c=>c&&!NEUTRALS.has(c));
-  if(new Set(nonNeutral).size<=1)sc+=2.5;
+  if(target&&target!=='Any'){const hits=its.filter(x=>colorMatches(x,target)).length;if(!hits)return -100;sc+=hits*6}
+  const cols=its.map(x=>(x.color||'').toLowerCase()).filter(Boolean);
+  if(new Set(cols).size<=3)sc+=2;
+  if(new Set(cols.filter(c=>!NEUTRALS.has(c))).size<=1)sc+=2.5;
   return sc;
 };
 
-const FORM=q=>/washday/i.test(q)?1:/dress/i.test(q)?3:2;
-
-const note=(its,gd,target,q)=>{
-  const lead=target&&target!=='Any'?`Built around ${target.toLowerCase()}: `:'';
-  const dr=its.find(isDressItem);
-  if(dr){
-    const sh=its.find(x=>x.cat==='Shoes');
-    const ou=its.find(x=>x.cat==='Outerwear');
-    return lead+`${dr.color} ${(dr.sub||'dress').toLowerCase()}`+(sh?` paired with ${sh.color.toLowerCase()} ${sh.sub.toLowerCase()}`:'')+(ou?` and a light ${ou.color.toLowerCase()} ${ou.sub.toLowerCase()}`:'')+'. Balanced, effortless, and easy to wear all day.';
-  }
-  const t=its.find(x=>x.cat==='Tops'),b=its.find(x=>x.cat==='Bottoms');
-  if(!t||!b)return lead+'A quiet, tonal edit.';
-  return lead+`${t.color} ${t.sub.toLowerCase()} with ${b.color.toLowerCase()} ${b.sub.toLowerCase()}: the palette stays in one family, so it reads tonal rather than matched. `+(/wide|flowy/.test(b.fit)?'The volume sits below the waist, so the top stays easy and the line stays long.':'A slimmer leg lets the top carry the shape; keep the shoe low and clean.')+(gd==='male'?' Tuck the top and keep the trouser break clean at the ankle.':gd==='female'?' Half-tuck the top to mark the waist.':'');
-};
-
 const buildRankedOutfits=(cl0,temp,q,gender,targetColor,dressType='All')=>{
-  const cl=cl0.filter(x=>{
-    if(x.is_deleted)return false;
-    if(gender==='male'&&(x.sub==='Skirt'||isDressItem(x)))return false;
-    if(gender!=='female'&&isDressItem(x))return false;
-    return true;
-  });
-  const f=FORM(q);
-  const byCat=cat=>{
-    const strict=cl.filter(x=>x.cat===cat&&!(temp>=22&&x.s==='cool')&&!(temp<16&&x.s==='warm'));
-    return strict.length?strict:cl.filter(x=>x.cat===cat);
-  };
-
-  const shoes=byCat('Shoes');
-  const outers=byCat('Outerwear');
-  const accs=byCat('Accessories');
-  // Outerwear is optional on every look so outfits are never all forced to wear a jacket/coat
-  const outerChoices=[null,...outers];
-  const accChoices=[null,...accs];
-  const shoeChoices=shoes.length?[...shoes,null]:[null];
-
+  const cl=cl0.filter(x=>!x.is_deleted&&!(gender==='male'&&(x.sub==='Skirt'||isDressItem(x)))&&!(gender!=='female'&&isDressItem(x)));
+  const f=/washday/i.test(q)?1:/dress/i.test(q)?3:2;
+  const byCat=cat=>{const s=cl.filter(x=>x.cat===cat&&!(temp>=22&&x.s==='cool')&&!(temp<16&&x.s==='warm'));return s.length?s:cl.filter(x=>x.cat===cat)};
+  const shoes=byCat('Shoes'),outers=byCat('Outerwear').slice(0,5),accs=byCat('Accessories').slice(0,5);
+  const outerChoices=[null,...outers],accChoices=[null,...accs],shoeChoices=shoes.length?[...shoes,null]:[null];
   const candidates=[];
 
   if(q==='Dress'&&gender==='female'){
-    const dressesAll=cl.filter(isDressItem);
-    const filteredDresses=dressType&&dressType!=='All'
-      ?dressesAll.filter(x=>new RegExp(dressType.replace(/\s+dress$/i,''),'i').test(x.sub||'')||new RegExp(dressType.replace(/\s+dress$/i,''),'i').test(x.name||''))
-      :dressesAll;
-    const dressPool=filteredDresses.length?filteredDresses:dressesAll;
-    for(const dr of (dressPool.length?dressPool:[null])){
-      for(const sh of shoeChoices){
-        for(const ou of outerChoices){
+    const allDr=cl.filter(isDressItem);
+    if(!allDr.length)return[{ids:[],emptyMsg:'Add a dress to your closet first to generate dress outfits.'}];
+    const subDr=dressType!=='All'?allDr.filter(x=>new RegExp(dressType.replace(/\s+dress$/i,''),'i').test(`${x.sub||''} ${x.name||''}`)):allDr;
+    for(const dr of (subDr.length?subDr:allDr))
+      for(const sh of shoeChoices)
+        for(const ou of outerChoices)
           for(const ac of accChoices){
-            const its=[ou,dr,sh,ac].filter(Boolean);
-            if(!its.length)continue;
-            const hb=harmonyBonus(its,targetColor);
+            const its=[ou,dr,sh,ac].filter(Boolean),hb=harmonyBonus(its,targetColor);
             if(hb<=-50)continue;
-            // Average score across pieces so fewer layers don't get penalized against layered looks
-            let itemSum=0;
-            for(const x of its){
-              itemSum+=-Math.abs((x.f||3)-f)*1.1+(x.fav?1.4:0)+(isDressItem(x)?1.6:0);
-            }
-            const score=hb+(itemSum/its.length)*2.2;
-            candidates.push({ids:its.map(x=>x.id),its,score});
+            const avg=its.reduce((sum,x)=>sum-Math.abs((x.f||3)-f)*1.1+(x.fav?1.4:0)+(isDressItem(x)?1.6:0),0)/its.length;
+            candidates.push({ids:its.map(x=>x.id),score:hb+avg*2.2});
           }
-        }
-      }
-    }
   }else{
     const tops=byCat('Tops'),bottoms=byCat('Bottoms');
-    const topChoices=tops.length?tops:[null];
-    const botChoices=bottoms.length?bottoms:[null];
-    for(const t of topChoices){
-      for(const b of botChoices){
-        for(const sh of shoeChoices){
-          for(const ou of outerChoices){
+    // Require at least 1 Top and 1 Bottom so outfits never suggest going out without a shirt or pants
+    if(!tops.length||!bottoms.length){
+      const missing=!tops.length&&!bottoms.length?'a top and bottom':!tops.length?'a top (shirt/tee)':'a bottom (pants/jeans/skirt)';
+      return[{ids:[],emptyMsg:`Add ${missing} to your closet so Folio can build complete outfits.`}];
+    }
+    for(const t of tops)
+      for(const b of bottoms)
+        for(const sh of shoeChoices)
+          for(const ou of outerChoices)
             for(const ac of accChoices){
-              const its=[ou,t,b,sh,ac].filter(Boolean);
-              if(!its.length)continue;
-              const hb=harmonyBonus(its,targetColor);
+              const its=[ou,t,b,sh,ac].filter(Boolean),hb=harmonyBonus(its,targetColor);
               if(hb<=-50)continue;
-              let itemSum=0;
-              for(const x of its){
+              const avg=its.reduce((sum,x)=>{
                 let s=-Math.abs((x.f||3)-f)*1.1+(x.fav?1.4:0);
                 if(q==='Washday casual outfit'&&/relaxed|flowy|low|t-shirt|tank|sneaker/i.test(`${x.fit||''} ${x.sub||''}`))s+=1.1;
                 if(q==='Coffee date'&&/regular|slim|flowy|shirt|sweater|loafer|sneaker|bag/i.test(`${x.fit||''} ${x.sub||''}`))s+=0.8;
-                itemSum+=s;
-              }
-              // Slight preference for 2-4 piece looks without forcing outerwear
-              const lengthBalance=its.length>=2&&its.length<=4?0.8:0;
-              const score=hb+(itemSum/its.length)*2.2+lengthBalance;
-              candidates.push({ids:its.map(x=>x.id),its,score});
+                return sum+s;
+              },0)/its.length;
+              candidates.push({ids:its.map(x=>x.id),score:hb+avg*2.2+(its.length>=2&&its.length<=4?0.8:0)});
             }
-          }
-        }
-      }
-    }
   }
 
   candidates.sort((a,b)=>b.score-a.score);
-
   const seen=new Set(),ranked=[];
   for(const c of candidates){
-    const key=[...c.ids].sort().join('|');
-    if(seen.has(key))continue;
-    seen.add(key);
-    ranked.push({ids:c.ids,note:note(c.its,gender,targetColor,q)});
-    if(ranked.length>=25)break;
+    const key=outfitKey(c.ids);if(seen.has(key))continue;
+    seen.add(key);ranked.push({ids:c.ids});if(ranked.length>=25)break;
   }
-
-  if(!ranked.length&&targetColor&&targetColor!=='Any'){
-    return buildRankedOutfits(cl0,temp,q,gender,'Any',dressType);
-  }
-  return ranked.length?ranked:[{ids:[],note:'Add a few pieces to your closet to generate outfit ideas.'}];
+  if(!ranked.length&&targetColor&&targetColor!=='Any')return buildRankedOutfits(cl0,temp,q,gender,'Any',dressType);
+  return ranked.length?ranked:[{ids:[],emptyMsg:'Add a few pieces to your closet to generate outfit ideas.'}];
 };
 
-const Art=({it})=>it.img?h`<img src=${it.img} alt=${it.name} class="w-[86%] h-[86%] object-contain"/>`:h`<${G} t=${it.t} c=${it.hex}/>`;
-const Tile=({it})=>h`<div class="tile"><${Art} it=${it}/></div>`;
-const Collage=({ids,cl})=>{const its=ids.map(i=>cl.find(x=>x.id===i)).filter(Boolean).sort((a,b)=>ORD.indexOf(a.cat)-ORD.indexOf(b.cat));
-return h`<div class="grid gap-2 ${its.length>4?'grid-cols-3':'grid-cols-2'}">${its.map(it=>h`<${Tile} key=${it.id} it=${it}/>`)}</div>`};
+const Art=memo(({it})=>it.img?h`<img src=${it.img} alt=${it.name} loading="lazy" class="w-[86%] h-[86%] object-contain"/>`:h`<${G} t=${it.t} c=${it.hex}/>`);
+const Tile=memo(({it})=>h`<div class="tile"><${Art} it=${it}/></div>`);
+const Collage=memo(({ids,cl})=>{const its=ids.map(i=>cl.find(x=>x.id===i)).filter(Boolean).sort((a,b)=>ORD.indexOf(a.cat)-ORD.indexOf(b.cat));return h`<div class="grid gap-2 ${its.length>4?'grid-cols-3':'grid-cols-2'}">${its.map(it=>h`<${Tile} key=${it.id} it=${it}/>`)}</div>`});
 
 /* ---------- Landing ---------- */
-const FT=[['My Closet','Photograph a piece once. Folio cuts it out, tags its colour, and files it in a closet you can scan at a glance.',['1','5','11','14'],'closet','Open my closet'],['Today’s Look','Ranked outfits tailored to your occasion and color in mind, with a note on why they work.',['2','5','13','15'],'today','See today’s look']];
+const FT=[['My Closet','Photograph a piece once. Folio cuts it out, tags its colour, and files it in a closet you can scan at a glance.',['1','5','11','14'],'closet','Open my closet'],['Today’s Look','Ranked outfits tailored to your occasion and color in mind, ready to save straight to your Lookbook.',['2','5','13','15'],'today','See today’s look']];
 const Landing=({go})=>h`<div>
 <header class="flex items-center justify-between px-6 md:px-12 py-5"><span class="serif text-3xl">Folio</span><div class="flex gap-2"><button class="btn" onClick=${()=>go('closet')}>My Closet</button><button class="btn p" onClick=${()=>go('today')}>Today’s Look</button></div></header>
 <section class="px-6 md:px-12 pt-10 pb-16 grid lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto">
@@ -327,354 +176,164 @@ const Landing=({go})=>h`<div>
 <section class="px-6 md:px-12 pb-16 max-w-7xl mx-auto grid md:grid-cols-2 gap-6">${FT.map(f=>h`<div key=${f[0]} class="card p-6 md:p-8"><h2 class="serif text-4xl">${f[0]}</h2><p class="mut mt-3 mb-6 max-w-sm">${f[1]}</p><${Collage} ids=${f[2]} cl=${SEED}/><button class="btn mt-6" onClick=${()=>go(f[3])}>${f[4]}</button></div>`)}</section>
 <footer class="px-6 md:px-12 py-10 border-t flex justify-between text-sm mut" style=${{borderColor:'var(--line)'}}><span class="serif text-2xl" style=${{color:'var(--ink)'}}>Folio</span><span>© 2026 Folio Studio. Sample wardrobe shown.</span></footer></div>`;
 
-/* ---------- Image Cutout & Closet Modals ---------- */
-const MAX=900,IMGLY='https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm',DATA='https://cdn.jsdelivr.net/npm/@imgly/background-removal-data@1.5.5/dist/';
+/* ---------- Image Cutout & Modals ---------- */
+const IMGLY='https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm',DATA='https://cdn.jsdelivr.net/npm/@imgly/background-removal-data@1.5.5/dist/';
 let segP=null;const seg=()=>segP||(segP=import(IMGLY).then(m=>m.removeBackground||m.default));
-const toCv=url=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,MAX/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k|0);c.height=Math.max(1,im.height*k|0);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c)};im.onerror=()=>no(new Error('Unsupported image format'));im.src=url});
+const toCv=url=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k|0);c.height=Math.max(1,im.height*k|0);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c)};im.onerror=()=>no(new Error('Unsupported image'));im.src=url});
 const fileToDataUrl=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
-
-const basic=c=>{const w=c.width,ht=c.height,N=w*ht,x=c.getContext('2d'),d=x.getImageData(0,0,w,ht),p=d.data,bg=new Uint8Array(N),q=new Int32Array(N);let a=0,b=0;
-const nb=i=>{const xx=i%w;return[xx>0?i-1:-1,xx<w-1?i+1:-1,i>=w?i-w:-1,i<N-w?i+w:-1]};
-const add=i=>{if(!bg[i]){bg[i]=1;q[b++]=i}};for(let i=0;i<w;i++){add(i);add(N-1-i)}for(let j=0;j<ht;j++){add(j*w);add(j*w+w-1)}
-while(a<b){const i=q[a++],o=i*4;for(const j of nb(i)){if(j<0||bg[j])continue;const k=j*4;if(Math.abs(p[k]-p[o])+Math.abs(p[k+1]-p[o+1])+Math.abs(p[k+2]-p[o+2])<24){bg[j]=1;q[b++]=j}}}
-let s=-1;for(let r=0;r<Math.max(w,ht)&&s<0;r+=2)for(let t=0;t<24;t++){const px=(w>>1)+Math.round(r*Math.cos(t/3.8)),py=(ht>>1)+Math.round(r*Math.sin(t/3.8));if(px>=0&&py>=0&&px<w&&py<ht&&!bg[py*w+px]){s=py*w+px;break}}
-if(s<0)return c;let m=new Float32Array(N),u=new Float32Array(N);const seen=new Uint8Array(N);a=0;b=0;q[b++]=s;seen[s]=1;
-while(a<b){const i=q[a++];m[i]=1;for(const j of nb(i))if(j>=0&&!seen[j]&&!bg[j]){seen[j]=1;q[b++]=j}}
-const bx=(S,D)=>{for(let y=0;y<ht;y++)for(let X=0;X<w;X++){let v=0;for(let k=-2;k<=2;k++)v+=S[y*w+Math.min(w-1,Math.max(0,X+k))];D[y*w+X]=v/5}},by=(S,D)=>{for(let y=0;y<ht;y++)for(let X=0;X<w;X++){let v=0;for(let k=-2;k<=2;k++)v+=S[Math.min(ht-1,Math.max(0,y+k))*w+X];D[y*w+X]=v/5}};
-for(let r=0;r<2;r++){bx(m,u);by(u,m)}
-for(let i=0;i<N;i++){const v=Math.min(1,Math.max(0,(m[i]-.1)/.5));p[i*4+3]=v*v*(3-2*v)*255}
-x.putImageData(d,0,0);return c};
-
-const finish=c=>{const w=c.width,ht=c.height,p=c.getContext('2d').getImageData(0,0,w,ht).data;let x0=w,y0=ht,x1=0,y1=0,S=[0,0,0],n=0;
-for(let y=0;y<ht;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4;if(p[i+3]>10){x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(p[i+3]>200){S[0]+=p[i];S[1]+=p[i+1];S[2]+=p[i+2];n++}}
-if(x1-x0<10||y1-y0<10)return null;
-const pd=Math.round(Math.max(x1-x0,y1-y0)*.04),o=document.createElement('canvas');o.width=x1-x0+1+pd*2;o.height=y1-y0+1+pd*2;o.getContext('2d').drawImage(c,x0,y0,x1-x0+1,y1-y0+1,pd,pd,x1-x0+1,y1-y0+1);
-return{img:o.toDataURL('image/png'),...near(n?S.map(v=>v/n):[128,128,128])}};
-
-const keepOriginal=async rawUrl=>{
-  const origCv=await toCv(rawUrl);
-  const origRes=finish(origCv);
-  return{img:origRes?origRes.img:rawUrl,color:origRes?origRes.color:'Neutral',hex:origRes?origRes.hex:'#A89886',mode:'background removal off'};
-};
-
-const cut=async(f,rawUrl)=>{
-  let c,mode='AI model';
-  try{
-    const rm=await seg();
-    const blob=await Promise.race([
-      rm(f,{publicPath:DATA,output:{format:'image/png'}}),
-      new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),25000))
-    ]);
-    const blobUrl=URL.createObjectURL(blob);
-    try{c=await toCv(blobUrl)}finally{URL.revokeObjectURL(blobUrl)}
-  }catch(e){
-    mode='basic mode';
-    c=basic(await toCv(rawUrl));
-  }
-  const res=finish(c);
-  if(res)return{...res,mode};
-  return keepOriginal(rawUrl);
-};
+const basic=c=>{const w=c.width,ht=c.height,N=w*ht,x=c.getContext('2d'),d=x.getImageData(0,0,w,ht),p=d.data,bg=new Uint8Array(N),q=new Int32Array(N);let a=0,b=0;const nb=i=>{const xx=i%w;return[xx>0?i-1:-1,xx<w-1?i+1:-1,i>=w?i-w:-1,i<N-w?i+w:-1]};const add=i=>{if(!bg[i]){bg[i]=1;q[b++]=i}};for(let i=0;i<w;i++){add(i);add(N-1-i)}for(let j=0;j<ht;j++){add(j*w);add(j*w+w-1)}while(a<b){const i=q[a++],o=i*4;for(const j of nb(i)){if(j<0||bg[j])continue;const k=j*4;if(Math.abs(p[k]-p[o])+Math.abs(p[k+1]-p[o+1])+Math.abs(p[k+2]-p[o+2])<24){bg[j]=1;q[b++]=j}}}let s=-1;for(let r=0;r<Math.max(w,ht)&&s<0;r+=2)for(let t=0;t<24;t++){const px=(w>>1)+Math.round(r*Math.cos(t/3.8)),py=(ht>>1)+Math.round(r*Math.sin(t/3.8));if(px>=0&&py>=0&&px<w&&py<ht&&!bg[py*w+px]){s=py*w+px;break}}if(s<0)return c;let m=new Float32Array(N),u=new Float32Array(N);const seen=new Uint8Array(N);a=0;b=0;q[b++]=s;seen[s]=1;while(a<b){const i=q[a++];m[i]=1;for(const j of nb(i))if(j>=0&&!seen[j]&&!bg[j]){seen[j]=1;q[b++]=j}}const bx=(S,D)=>{for(let y=0;y<ht;y++)for(let X=0;X<w;X++){let v=0;for(let k=-2;k<=2;k++)v+=S[y*w+Math.min(w-1,Math.max(0,X+k))];D[y*w+X]=v/5}},by=(S,D)=>{for(let y=0;y<ht;y++)for(let X=0;X<w;X++){let v=0;for(let k=-2;k<=2;k++)v+=S[Math.min(ht-1,Math.max(0,y+k))*w+X];D[y*w+X]=v/5}};for(let r=0;r<2;r++){bx(m,u);by(u,m)}for(let i=0;i<N;i++){const v=Math.min(1,Math.max(0,(m[i]-.1)/.5));p[i*4+3]=v*v*(3-2*v)*255}x.putImageData(d,0,0);return c};
+const finish=c=>{const w=c.width,ht=c.height,p=c.getContext('2d').getImageData(0,0,w,ht).data;let x0=w,y0=ht,x1=0,y1=0,S=[0,0,0],n=0;for(let y=0;y<ht;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4;if(p[i+3]>10){x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(p[i+3]>200){S[0]+=p[i];S[1]+=p[i+1];S[2]+=p[i+2];n++}}if(x1-x0<10||y1-y0<10)return null;const pd=Math.round(Math.max(x1-x0,y1-y0)*.04),o=document.createElement('canvas');o.width=x1-x0+1+pd*2;o.height=y1-y0+1+pd*2;o.getContext('2d').drawImage(c,x0,y0,x1-x0+1,y1-y0+1,pd,pd,x1-x0+1,y1-y0+1);return{img:o.toDataURL('image/png'),...near(n?S.map(v=>v/n):[128,128,128])}};
+const keepOriginal=async rawUrl=>{const r=finish(await toCv(rawUrl));return{img:r?r.img:rawUrl,color:r?r.color:'Neutral',hex:r?r.hex:'#A89886',mode:'background removal off'}};
+const cut=async(f,rawUrl)=>{let c,mode='AI model';try{const rm=await seg(),blob=await Promise.race([rm(f,{publicPath:DATA,output:{format:'image/png'}}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),25000))]),u=URL.createObjectURL(blob);try{c=await toCv(u)}finally{URL.revokeObjectURL(u)}}catch{mode='basic mode';c=basic(await toCv(rawUrl))}const r=finish(c);return r?{...r,mode}:keepOriginal(rawUrl)};
 
 const ColorPicker=({color,hex,onChange})=>{
-  const [customTyped,setCustomTyped]=useState(false);
-
-  const onSwatch=e=>{
-    const hx=e.target.value.toUpperCase();
-    const matched=near(rgb(hx));
-    onChange({hex:hx,color:customTyped&&color.trim()?color:matched.color});
-  };
-
-  const onText=e=>{
-    const typed=e.target.value;
-    setCustomTyped(true);
-    const resolvedHex=colorNameToHex(typed,hex);
-    onChange({color:typed,hex:resolvedHex});
-  };
-
-  const onChip=(n,hx)=>{
-    setCustomTyped(false);
-    onChange({color:n,hex:hx});
-  };
-
+  const [typed,setTyped]=useState(false);
   return h`<div>
     <label class="block text-xs mut mb-1">Color (type any color or pick a swatch)</label>
     <div class="flex items-center gap-2">
-      <input type="color" aria-label="Pick color swatch" value=${hex||'#A89886'} onInput=${onSwatch}
-        class="w-11 h-10 rounded-lg cursor-pointer border p-0.5 shrink-0" style=${{borderColor:'var(--line)',background:'var(--card)'}}/>
-      <input class="in" placeholder="Type any color (e.g. Pink, Sky Blue, Mint, Red)" value=${color} onInput=${onText}/>
+      <input type="color" value=${hex||'#A89886'} onInput=${e=>{const hx=e.target.value.toUpperCase();onChange({hex:hx,color:typed&&color.trim()?color:near(rgb(hx)).color})}} class="w-11 h-10 rounded-lg cursor-pointer border p-0.5 shrink-0" style=${{borderColor:'var(--line)',background:'var(--card)'}}/>
+      <input class="in" placeholder="Type any color (e.g. Pink, Sky Blue, Mint)" value=${color} onInput=${e=>{const v=e.target.value;setTyped(true);onChange({color:v,hex:colorNameToHex(v,hex)})}}/>
     </div>
     <div class="flex flex-wrap gap-1.5 mt-2 max-h-28 overflow-y-auto pr-1">
-      ${QUICK_CHIPS.map(([n,hx])=>h`<button key=${n} type="button" onClick=${()=>onChip(n,hx)}
-        class="chip flex items-center gap-1.5 ${(color||'').trim().toLowerCase()===n.toLowerCase()?'on':''}" style=${{padding:'.2rem .6rem',fontSize:'.75rem'}}>
-        <span class="w-2.5 h-2.5 rounded-full border shrink-0" style=${{background:hx,borderColor:'rgba(128,128,128,.35)'}}></span>${n}
-      </button>`)}
+      ${QUICK_CHIPS.map(([n,hx])=>h`<button key=${n} type="button" onClick=${()=>{setTyped(false);onChange({color:n,hex:hx})}} class="chip flex items-center gap-1.5 ${(color||'').trim().toLowerCase()===n.toLowerCase()?'on':''}" style=${{padding:'.2rem .6rem',fontSize:'.75rem'}}><span class="w-2.5 h-2.5 rounded-full border shrink-0" style=${{background:hx,borderColor:'rgba(128,128,128,.35)'}}></span>${n}</button>`)}
     </div>
   </div>`;
 };
 
 const EditModal=({item,onClose,onSave})=>{
-  const [name,setName]=useState(item.name||'');
-  const [cat,setCat]=useState(CATS.includes(item.cat)?item.cat:(isDressItem(item)?'Dresses':'Tops'));
-  const [sub,setSub]=useState(item.sub||(cat==='Dresses'?'Midi Dress':cat));
-  const [color,setColor]=useState(item.color||'Neutral');
-  const [hex,setHex]=useState(item.hex||'#A89886');
-  return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" role="dialog" aria-label="Edit item">
-<div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">Edit item</h2><button type="button" onClick=${onClose} aria-label="Close"><${I} n="x"/></button></div>
+  const [name,setName]=useState(item.name||''),[cat,setCat]=useState(CATS.includes(item.cat)?item.cat:(isDressItem(item)?'Dresses':'Tops')),[sub,setSub]=useState(item.sub||(cat==='Dresses'?'Midi Dress':cat)),[color,setColor]=useState(item.color||'Neutral'),[hex,setHex]=useState(item.hex||'#A89886');
+  return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+<div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">Edit item</h2><button type="button" onClick=${onClose}><${I} n="x"/></button></div>
 <div class="tile w-full mb-4" style=${{aspectRatio:'16/10'}}><${Art} it=${{...item,name,cat,sub,color,hex,t:cat==='Dresses'?'dress':item.t}}/></div>
 <div class="grid gap-3">
-  <div>
-    <label class="block text-xs mut mb-1">Name</label>
-    <input class="in" placeholder="Name" value=${name} onInput=${e=>setName(e.target.value)}/>
-  </div>
-  <div>
-    <label class="block text-xs mut mb-1">Category</label>
-    <select class="in" value=${cat} onChange=${e=>{const nc=e.target.value;setCat(nc);setSub(nc==='Dresses'?'Midi Dress':nc)}}>${CATS.map(c=>h`<option key=${c}>${c}</option>`)}</select>
-  </div>
-  ${cat==='Dresses'&&h`<div>
-    <label class="block text-xs mut mb-1">Dress type</label>
-    <select class="in" value=${sub} onChange=${e=>setSub(e.target.value)}>${DRESS_TYPES.map(dt=>h`<option key=${dt}>${dt}</option>`)}</select>
-  </div>`}
+  <input class="in" placeholder="Name" value=${name} onInput=${e=>setName(e.target.value)}/>
+  <select class="in" value=${cat} onChange=${e=>{const nc=e.target.value;setCat(nc);setSub(nc==='Dresses'?'Midi Dress':nc)}}>${CATS.map(c=>h`<option key=${c}>${c}</option>`)}</select>
+  ${cat==='Dresses'&&h`<select class="in" value=${sub} onChange=${e=>setSub(e.target.value)}>${DRESS_TYPES.map(dt=>h`<option key=${dt}>${dt}</option>`)}</select>`}
   <${ColorPicker} color=${color} hex=${hex} onChange=${({color:c,hex:h2})=>{setColor(c);setHex(h2)}}/>
 </div>
 <button type="button" class="btn p mt-5 w-full justify-center" onClick=${()=>onSave({...item,name:name.trim()||'New piece',cat,sub:cat==='Dresses'?sub:cat,color:color.trim()||'Neutral',hex:hex||'#A89886',t:cat==='Dresses'?'dress':item.t})}>Save changes</button></div></div>`;
 };
 
 const AddModal=({onClose,onSave})=>{
-  const [d,setD]=useState({img:null,rawUrl:null,file:null,cutCache:null,origCache:null,rmBg:true,busy:false,name:'',cat:'Tops',sub:'Tops',color:'',hex:'#A89886',mode:'',err:''});
-  const fileRef=useRef();
-
+  const [d,setD]=useState({img:null,rawUrl:null,file:null,cutCache:null,origCache:null,rmBg:true,busy:false,name:'',cat:'Tops',sub:'Tops',color:'',hex:'#A89886',mode:'',err:''}),fileRef=useRef();
   const pick=async e=>{
-    const f=e.target.files?.[0];
-    e.target.value='';
-    if(!f)return;
+    const f=e.target.files?.[0];e.target.value='';if(!f)return;
     const autoName=f.name.replace(/\.\w+$/,'').replace(/[-_]+/g,' ').slice(0,40);
     setD(v=>({...v,busy:true,err:'',cutCache:null,origCache:null,name:v.name||autoName}));
-    try{
-      const rawUrl=await fileToDataUrl(f);
-      const orig=await keepOriginal(rawUrl);
-      if(!d.rmBg){
-        setD(v=>({...v,...orig,rawUrl,file:f,origCache:orig,busy:false}));
-        return;
-      }
-      const res=await cut(f,rawUrl);
-      setD(v=>({...v,...res,rawUrl,file:f,cutCache:res,origCache:orig,busy:false}));
-    }catch(err){
-      setD(v=>({...v,busy:false,err:'Could not read that image file. Try a JPG or PNG photo.'}));
-    }
+    try{const rawUrl=await fileToDataUrl(f),orig=await keepOriginal(rawUrl);if(!d.rmBg)return setD(v=>({...v,...orig,rawUrl,file:f,origCache:orig,busy:false}));const res=await cut(f,rawUrl);setD(v=>({...v,...res,rawUrl,file:f,cutCache:res,origCache:orig,busy:false}))}catch{setD(v=>({...v,busy:false,err:'Could not read that image file.'}))}
   };
-
   const toggleBg=async()=>{
-    const next=!d.rmBg;
-    if(!d.rawUrl){
-      setD(v=>({...v,rmBg:next}));
-      return;
-    }
-    if(!next){
-      const orig=d.origCache||await keepOriginal(d.rawUrl);
-      setD(v=>({...v,...orig,origCache:orig,rmBg:false,err:''}));
-      return;
-    }
-    if(d.cutCache){
-      setD(v=>({...v,...d.cutCache,rmBg:true,err:''}));
-      return;
-    }
+    const next=!d.rmBg;if(!d.rawUrl)return setD(v=>({...v,rmBg:next}));
+    if(!next){const orig=d.origCache||await keepOriginal(d.rawUrl);return setD(v=>({...v,...orig,origCache:orig,rmBg:false,err:''}))}
+    if(d.cutCache)return setD(v=>({...v,...d.cutCache,rmBg:true,err:''}));
     setD(v=>({...v,rmBg:true,busy:true,err:''}));
-    try{
-      const res=await cut(d.file,d.rawUrl);
-      setD(v=>({...v,...res,cutCache:res,busy:false}));
-    }catch(err){
-      setD(v=>({...v,busy:false,err:'Could not remove background on this photo.'}));
-    }
+    try{const res=await cut(d.file,d.rawUrl);setD(v=>({...v,...res,cutCache:res,busy:false}))}catch{setD(v=>({...v,busy:false,err:'Could not remove background.'}))}
   };
-
-  return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" role="dialog" aria-label="Add item">
-<div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">Add item</h2><button type="button" onClick=${onClose} aria-label="Close"><${I} n="x"/></button></div>
+  return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+<div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">Add item</h2><button type="button" onClick=${onClose}><${I} n="x"/></button></div>
 <input ref=${fileRef} type="file" accept="image/*" class="sr-only" onChange=${pick}/>
-${d.busy
-  ?h`<div class="tile w-full mb-2" style=${{aspectRatio:'16/10'}}><span class="mut text-sm px-4 text-center">Removing background… please wait</span></div>`
-  :d.img
-    ?h`<div class="mb-2"><div class="tile w-full" style=${{aspectRatio:'16/10'}}><img src=${d.img} class="max-h-44 object-contain p-2" alt="Cutout preview"/></div><button type="button" class="text-xs underline mut mt-2" onClick=${()=>fileRef.current?.click()}>Choose a different photo</button></div>`
-    :h`<button type="button" class="tile w-full cursor-pointer mb-2" style=${{aspectRatio:'16/10'}} onClick=${()=>fileRef.current?.click()}><span class="mut text-sm flex gap-2 items-center"><${I} n="upload" s=${16}/>Upload a clothing photo</span></button>`
-}
+${d.busy?h`<div class="tile w-full mb-2" style=${{aspectRatio:'16/10'}}><span class="mut text-sm">Removing background…</span></div>`:d.img?h`<div class="mb-2"><div class="tile w-full" style=${{aspectRatio:'16/10'}}><img src=${d.img} class="max-h-44 object-contain p-2"/></div><button type="button" class="text-xs underline mut mt-2" onClick=${()=>fileRef.current?.click()}>Choose a different photo</button></div>`:h`<button type="button" class="tile w-full cursor-pointer mb-2" style=${{aspectRatio:'16/10'}} onClick=${()=>fileRef.current?.click()}><span class="mut text-sm flex gap-2 items-center"><${I} n="upload" s=${16}/>Upload a clothing photo</span></button>`}
 <div class="flex items-center justify-between py-2 px-3 my-2 rounded-xl border" style=${{borderColor:'var(--line)',background:'var(--tile)'}}>
-  <div>
-    <p class="text-sm font-medium">Auto-remove background</p>
-    <p class="text-xs mut">Turn off if your photo already has no background</p>
-  </div>
-  <button type="button" role="switch" aria-checked=${d.rmBg} disabled=${d.busy} onClick=${toggleBg}
-    class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0"
-    style=${{background:d.rmBg?'var(--ink)':'var(--line)',opacity:d.busy?.5:1}}>
-    <span class="block w-5 h-5 rounded-full transition-transform"
-      style=${{background:'var(--card)',transform:d.rmBg?'translateX(20px)':'translateX(0)'}}></span>
-  </button>
+  <div><p class="text-sm font-medium">Auto-remove background</p><p class="text-xs mut">Turn off if photo already has no background</p></div>
+  <button type="button" disabled=${d.busy} onClick=${toggleBg} class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0" style=${{background:d.rmBg?'var(--ink)':'var(--line)'}}><span class="block w-5 h-5 rounded-full transition-transform" style=${{background:'var(--card)',transform:d.rmBg?'translateX(20px)':'translateX(0)'}}></span></button>
 </div>
 ${d.err&&h`<p class="text-sm mb-3" style=${{color:'#dc2626'}}>${d.err}</p>`}
-${d.img&&!d.busy&&h`<p class="text-xs mut mb-2">Processed via ${d.mode}. Type any color name below if needed.</p>`}
 <div class="grid gap-3"><input class="in" placeholder="Name" value=${d.name} onInput=${e=>setD({...d,name:e.target.value})}/>
 <select class="in" value=${d.cat} onChange=${e=>{const nc=e.target.value;setD({...d,cat:nc,sub:nc==='Dresses'?'Midi Dress':nc})}}>${CATS.map(c=>h`<option key=${c}>${c}</option>`)}</select>
 ${d.cat==='Dresses'&&h`<select class="in" value=${d.sub} onChange=${e=>setD({...d,sub:e.target.value})}>${DRESS_TYPES.map(dt=>h`<option key=${dt}>${dt}</option>`)}</select>`}
 <${ColorPicker} color=${d.color} hex=${d.hex} onChange=${({color:c,hex:h2})=>setD(v=>({...v,color:c,hex:h2}))}/></div>
-<button type="button" class="btn p mt-5 w-full justify-center" disabled=${!d.img||d.busy} onClick=${()=>onSave({id:'u'+Date.now(),name:d.name||'New piece',cat:d.cat,sub:d.cat==='Dresses'?d.sub:d.cat,color:d.color.trim()||'Neutral',hex:d.hex||'#A89886',s:'all',f:3,mat:'Unknown',fit:'regular',t:d.cat==='Dresses'?'dress':'tee',img:d.img})}>Save to closet</button></div></div>`};
+<button type="button" class="btn p mt-5 w-full justify-center" disabled=${!d.img||d.busy} onClick=${()=>onSave({id:'u'+Date.now(),name:d.name||'New piece',cat:d.cat,sub:d.cat==='Dresses'?d.sub:d.cat,color:d.color.trim()||'Neutral',hex:d.hex||'#A89886',s:'all',f:3,mat:'Unknown',fit:'regular',t:d.cat==='Dresses'?'dress':'tee',img:d.img})}>Save to closet</button></div></div>`;
+};
 
 const Closet=({cl,add,editItem,del,fav})=>{
   const [f,setF]=useState('All'),[m,setM]=useState(false),[editing,setEditing]=useState(null);
   const list=cl.filter(x=>f==='All'||(f==='Favourites'?x.fav:x.cat===f));
   return h`<div><div class="flex justify-between items-end mb-6"><h1 class="serif text-5xl">My Closet</h1><button class="btn p" onClick=${()=>setM(true)}><${I} n="plus" s=${16}/>Add item</button></div>
 <div class="flex flex-wrap gap-2 mb-6">${['All','Favourites',...CATS].map(c=>h`<button key=${c} class="chip ${f===c?'on':''}" onClick=${()=>setF(c)}>${c}</button>`)}</div>
-${!list.length&&h`<p class="mut text-sm mb-4">Nothing here yet. Tap the heart on pieces you love to wear.</p>`}<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">${list.map(it=>h`<div key=${it.id} class="card p-2 relative"><${Tile} it=${it}/><button class="absolute top-4 left-4 rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>fav(it.id)} aria-pressed=${!!it.fav} aria-label=${(it.fav?'Unfavourite ':'Favourite ')+it.name}><${I} n="heart" s=${15} f=${it.fav?'currentColor':'none'}/></button><div class="absolute top-4 right-4 flex gap-1.5"><button class="rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>setEditing(it)} aria-label=${'Edit '+it.name}><${I} n="edit" s=${15}/></button><button class="rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>del(it.id)} aria-label=${'Delete '+it.name}><${I} n="trash" s=${15}/></button></div><div class="px-2 py-3"><p class="text-sm font-medium">${it.name}</p>
-<div class="flex items-center gap-2 mt-2 text-xs mut">${it.hex&&h`<span class="w-3 h-3 rounded-full border" style=${{background:it.hex,borderColor:'var(--line)'}}></span>`}<span>${it.color}</span><span class="chip" style=${{padding:'.1rem .5rem'}}>${it.sub}</span></div></div></div>`)}</div>
-${m&&h`<${AddModal} onClose=${()=>setM(false)} onSave=${x=>{add(x);setM(false)}}/>`}
-${editing&&h`<${EditModal} item=${editing} onClose=${()=>setEditing(null)} onSave=${x=>{editItem(x);setEditing(null)}}/>`}</div>`};
+${!list.length&&h`<p class="mut text-sm mb-4">Nothing here yet.</p>`}<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">${list.map(it=>h`<div key=${it.id} class="card p-2 relative"><${Tile} it=${it}/><button class="absolute top-4 left-4 rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>fav(it.id)}><${I} n="heart" s=${15} f=${it.fav?'currentColor':'none'}/></button><div class="absolute top-4 right-4 flex gap-1.5"><button class="rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>setEditing(it)}><${I} n="edit" s=${15}/></button><button class="rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>del(it.id)}><${I} n="trash" s=${15}/></button></div><div class="px-2 py-3"><p class="text-sm font-medium">${it.name}</p><div class="flex items-center gap-2 mt-2 text-xs mut">${it.hex&&h`<span class="w-3 h-3 rounded-full border" style=${{background:it.hex,borderColor:'var(--line)'}}></span>`}<span>${it.color}</span><span class="chip" style=${{padding:'.1rem .5rem'}}>${it.sub}</span></div></div></div>`)}</div>
+${m&&h`<${AddModal} onClose=${()=>setM(false)} onSave=${x=>{add(x);setM(false)}}/>`}${editing&&h`<${EditModal} item=${editing} onClose=${()=>setEditing(null)} onSave=${x=>{editItem(x);setEditing(null)}}/>`}</div>`;
+};
 
-const BASE_OCC=['Coffee date','Washday casual outfit'];
-const Today=({cl,all,saved,save,p})=>{
-  const isFemale=p&&p.gender==='female';
-  const occList=useMemo(()=>isFemale?[...BASE_OCC,'Dress']:BASE_OCC,[isFemale]);
-  const [q,setQ]=useState(BASE_OCC[0]);
-  const [dressType,setDressType]=useState('All');
-  const [mindColor,setMindColor]=useState('Any');
-  const [idx,setIdx]=useState(0);
-  const [loopNotice,setLoopNotice]=useState(false);
-  const [ok,setOk]=useState(false);
-
+const Today=({cl,saved,save,p,goLookbook})=>{
+  const isFemale=p?.gender==='female';
+  const occList=useMemo(()=>isFemale?['Coffee date','Washday casual outfit','Dress']:['Coffee date','Washday casual outfit'],[isFemale]);
+  const [q,setQ]=useState('Coffee date'),[dressType,setDressType]=useState('All'),[mindColor,setMindColor]=useState('Any'),[idx,setIdx]=useState(0),[loopNotice,setLoopNotice]=useState(false);
   const activeOcc=occList.includes(q)?q:occList[0];
 
   const colorChoices=useMemo(()=>{
     const map=new Map();
-    for(const it of cl){
-      if(!it.color)continue;
-      const key=it.color.trim().toLowerCase();
-      if(!map.has(key))map.set(key,{name:it.color.trim(),hex:it.hex||colorNameToHex(it.color)});
-    }
-    for(const [n,hx] of QUICK_CHIPS){
-      const key=n.toLowerCase();
-      if(!map.has(key))map.set(key,{name:n,hex:hx});
-    }
+    for(const it of cl){if(!it.color)continue;const k=it.color.trim().toLowerCase();if(!map.has(k))map.set(k,{name:it.color.trim(),hex:it.hex||colorNameToHex(it.color)})}
+    for(const [n,hx] of QUICK_CHIPS){const k=n.toLowerCase();if(!map.has(k))map.set(k,{name:n,hex:hx})}
     return Array.from(map.values());
   },[cl]);
 
   const activeTarget=(mindColor||'').trim()||'Any';
-  const hasExactMatch=useMemo(()=>{
-    if(activeTarget==='Any')return true;
-    return cl.some(x=>colorMatches(x,activeTarget));
-  },[cl,activeTarget]);
-
+  const hasExactMatch=useMemo(()=>activeTarget==='Any'||cl.some(x=>colorMatches(x,activeTarget)),[cl,activeTarget]);
   const outs=useMemo(()=>buildRankedOutfits(cl,24,activeOcc,p.gender,activeTarget,dressType),[cl,activeOcc,p.gender,activeTarget,dressType]);
-  const safeIdx=idx%outs.length;
-  const o=outs[safeIdx];
+  const safeIdx=idx%outs.length,o=outs[safeIdx];
+  const isSaved=useMemo(()=>o.ids.length>0&&saved.some(s=>outfitKey(s.ids)===outfitKey(o.ids)),[saved,o.ids]);
 
-  const handleNext=()=>{
-    if(outs.length<=1){
-      setLoopNotice(true);
-      return;
-    }
-    if(safeIdx+1>=outs.length){
-      setIdx(0);
-      setLoopNotice(true);
-    }else{
-      setIdx(safeIdx+1);
-      setLoopNotice(false);
-    }
-  };
+  const handleNext=()=>{if(outs.length<=1)return setLoopNotice(true);if(safeIdx+1>=outs.length){setIdx(0);setLoopNotice(true)}else{setIdx(safeIdx+1);setLoopNotice(false)}};
 
   return h`<div><h1 class="serif text-5xl mb-6">Today’s Look</h1>
-
-<div class="mb-4">
-  <p class="text-xs uppercase tracking-wider mut mb-2">Occasion</p>
-  <div class="flex flex-wrap gap-2">${occList.map(x=>h`<button key=${x} class="chip ${activeOcc===x?'on':''}" onClick=${()=>{setQ(x);setIdx(0);setLoopNotice(false)}}>${x}</button>`)}</div>
-</div>
-
-${isFemale&&activeOcc==='Dress'&&h`<div class="mb-4">
-  <p class="text-xs uppercase tracking-wider mut mb-2">Dress type</p>
-  <div class="flex flex-wrap gap-2">
-    <button type="button" class="chip ${dressType==='All'?'on':''}" onClick=${()=>{setDressType('All');setIdx(0);setLoopNotice(false)}}>All dresses</button>
-    ${DRESS_TYPES.map(dt=>h`<button key=${dt} type="button" class="chip ${dressType===dt?'on':''}" onClick=${()=>{setDressType(dt);setIdx(0);setLoopNotice(false)}}>${dt}</button>`)}
-  </div>
-</div>`}
-
+<div class="mb-4"><p class="text-xs uppercase tracking-wider mut mb-2">Occasion</p><div class="flex flex-wrap gap-2">${occList.map(x=>h`<button key=${x} class="chip ${activeOcc===x?'on':''}" onClick=${()=>{setQ(x);setIdx(0);setLoopNotice(false)}}>${x}</button>`)}</div></div>
+${isFemale&&activeOcc==='Dress'&&h`<div class="mb-4"><p class="text-xs uppercase tracking-wider mut mb-2">Dress type</p><div class="flex flex-wrap gap-2"><button type="button" class="chip ${dressType==='All'?'on':''}" onClick=${()=>{setDressType('All');setIdx(0);setLoopNotice(false)}}>All dresses</button>${DRESS_TYPES.map(dt=>h`<button key=${dt} type="button" class="chip ${dressType===dt?'on':''}" onClick=${()=>{setDressType(dt);setIdx(0);setLoopNotice(false)}}>${dt}</button>`)}</div></div>`}
 <div class="mb-6">
   <p class="text-xs uppercase tracking-wider mut mb-2">What color do you have in mind?</p>
   <div class="flex items-center gap-2 max-w-xs mb-2.5">
-    <input class="in" placeholder="Type any color (e.g. Pink, Navy, Cream)..."
-      value=${mindColor==='Any'?'':mindColor}
-      onInput=${e=>{setMindColor(e.target.value||'Any');setIdx(0);setLoopNotice(false)}}/>
+    <input class="in" placeholder="Type any color (e.g. Pink, Navy, Cream)..." value=${mindColor==='Any'?'':mindColor} onInput=${e=>{setMindColor(e.target.value||'Any');setIdx(0);setLoopNotice(false)}}/>
     ${mindColor!=='Any'&&h`<button type="button" class="chip shrink-0" onClick=${()=>{setMindColor('Any');setIdx(0);setLoopNotice(false)}}>Clear</button>`}
   </div>
   <div class="flex flex-wrap gap-2">
     <button type="button" class="chip ${activeTarget==='Any'?'on':''}" onClick=${()=>{setMindColor('Any');setIdx(0);setLoopNotice(false)}}>Any color</button>
-    ${colorChoices.map(c=>h`<button key=${c.name} type="button" onClick=${()=>{setMindColor(c.name);setIdx(0);setLoopNotice(false)}}
-      class="chip flex items-center gap-1.5 ${activeTarget.toLowerCase()===c.name.toLowerCase()?'on':''}">
-      <span class="w-2.5 h-2.5 rounded-full border shrink-0" style=${{background:c.hex,borderColor:'rgba(128,128,128,.4)'}}></span>${c.name}
-    </button>`)}
+    ${colorChoices.map(c=>h`<button key=${c.name} type="button" onClick=${()=>{setMindColor(c.name);setIdx(0);setLoopNotice(false)}} class="chip flex items-center gap-1.5 ${activeTarget.toLowerCase()===c.name.toLowerCase()?'on':''}"><span class="w-2.5 h-2.5 rounded-full border shrink-0" style=${{background:c.hex,borderColor:'rgba(128,128,128,.4)'}}></span>${c.name}</button>`)}
   </div>
-  ${activeTarget!=='Any'&&!hasExactMatch&&h`<p class="text-xs mut mt-2">No ${activeTarget.toLowerCase()} pieces found in your closet—showing the closest versatile combinations instead.</p>`}
+  ${activeTarget!=='Any'&&!hasExactMatch&&h`<p class="text-xs mut mt-2">No ${activeTarget.toLowerCase()} pieces found in your closet—showing closest combinations.</p>`}
 </div>
-
-<div class="grid lg:grid-cols-[1.1fr_1fr] gap-6"><div class="card p-4"><${Collage} ids=${o.ids} cl=${cl}/></div>
+<div class="grid lg:grid-cols-[1.1fr_1fr] gap-6 items-start"><div class="card p-4"><${Collage} ids=${o.ids} cl=${cl}/></div>
 <div class="flex flex-col gap-5">
-<div class="flex items-center justify-between flex-wrap gap-2">
-  <span class="chip on">Look ${safeIdx+1} of ${outs.length} · ${safeIdx===0?'Best match':'Option '+(safeIdx+1)}</span>
-  ${loopNotice&&h`<span class="text-xs mut">Looped back to the first recommended outfit</span>`}
-</div>
-<p class="serif text-2xl leading-snug">${p.name}, ${o.note.charAt(0).toLowerCase()+o.note.slice(1)}</p>
-<ul class="text-sm mut">${o.ids.map(id=>cl.find(x=>x.id===id)).filter(Boolean).map(x=>h`<li key=${x.id}>${x.name} <span class="opacity-70">(${x.color})</span></li>`)}</ul>
-<div class="flex flex-wrap gap-3">
-  <button type="button" class="btn" onClick=${handleNext}>Next <${I} n="arrow" s=${16}/></button>
-  <button type="button" class="btn p" onClick=${()=>{save(o.ids,activeTarget!=='Any'?`${activeOcc} · ${activeTarget}`:activeOcc);setOk(true);setTimeout(()=>setOk(false),1600)}}><${I} n=${ok?'check':'heart'} s=${16}/>${ok?'Saved':'Save to lookbook'}</button>
-</div></div></div>
-
-<h2 class="serif text-3xl mt-12 mb-4">Lookbook</h2>${saved.length?h`<div class="grid grid-cols-2 md:grid-cols-4 gap-4">${saved.map((s,k)=>h`<div key=${k} class="card p-2"><${Collage} ids=${s.ids} cl=${all}/><p class="text-xs mut p-2">${s.label}${s.has_deleted_items?' (includes a removed piece)':''}</p></div>`)}</div>`:h`<p class="mut text-sm">No saved looks yet. Save one above to start your lookbook.</p>`}</div>`;
+  <div class="flex items-center justify-between flex-wrap gap-2"><span class="chip on">Look ${safeIdx+1} of ${outs.length} · ${safeIdx===0?'Best match':'Option '+(safeIdx+1)}</span>${loopNotice&&h`<span class="text-xs mut">Looped back to the first recommended outfit</span>`}</div>
+  ${o.ids.length?h`<ul class="space-y-1.5 text-base">${o.ids.map(id=>cl.find(x=>x.id===id)).filter(Boolean).map(x=>h`<li key=${x.id} class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full border shrink-0" style=${{background:x.hex||'#A89886',borderColor:'rgba(128,128,128,.35)'}}></span><span>${x.name}</span><span class="mut text-sm">(${x.color})</span></li>`)}</ul>`:h`<p class="mut text-sm">${o.emptyMsg}</p>`}
+  <div class="flex flex-wrap items-center gap-3 pt-1">
+    <button type="button" class="btn" onClick=${handleNext}>Next <${I} n="arrow" s=${16}/></button>
+    ${o.ids.length>0&&(!isSaved?h`<button type="button" class="btn p" onClick=${()=>save(o.ids,activeTarget!=='Any'?`${activeOcc} · ${activeTarget}`:activeOcc)}><${I} n="heart" s=${16}/>Save to lookbook</button>`:h`<button type="button" class="chip on flex items-center gap-1.5" style=${{padding:'.55rem 1rem'}} onClick=${goLookbook}><${I} n="check" s=${15}/>Saved in Lookbook</button>`)}
+  </div>
+</div></div></div>`;
 };
 
-const TABS=[['closet','My Closet','shirt'],['today','Today’s Look','sparkles']];
-const GN=[['female','Womenswear'],['male','Menswear'],['non_binary','Non-binary']];
-const ld=()=>{try{return JSON.parse(localStorage.getItem('folio:profile'))}catch(e){return null}};
+const LookbookPage=({saved,all,delSaved,goToday})=>h`<div>
+  <div class="flex justify-between items-end mb-6"><div><h1 class="serif text-5xl">Lookbook</h1><p class="mut text-sm mt-1">${saved.length} saved ${saved.length===1?'outfit':'outfits'}</p></div><button type="button" class="btn p" onClick=${goToday}><${I} n="sparkles" s=${16}/>Browse looks</button></div>
+  ${saved.length?h`<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">${saved.map((s,k)=>{const items=s.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);return h`<div key=${s.id||outfitKey(s.ids)+'-'+k} class="card p-3 relative"><button type="button" class="absolute top-5 right-5 z-10 rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>delSaved(k)} aria-label="Delete saved look"><${I} n="trash" s=${15}/></button><${Collage} ids=${s.ids} cl=${all}/><div class="px-1 pt-3"><p class="text-sm font-medium">${s.label}</p>${s.has_deleted_items&&h`<p class="text-xs mut mt-0.5">Includes a removed piece</p>`}<ul class="text-xs mut mt-2 space-y-0.5">${items.map(it=>h`<li key=${it.id}>${it.name} (${it.color})</li>`)}</ul></div></div>`})}</div>`:h`<div class="card p-8 text-center max-w-md"><p class="serif text-2xl mb-2">Your lookbook is empty</p><p class="mut text-sm mb-5">Save outfits from Today’s Look to keep your favorite combinations here.</p><button type="button" class="btn p" onClick=${goToday}>Go to Today’s Look</button></div>`}
+</div>`;
+
+const TABS=[['closet','My Closet','shirt'],['today','Today’s Look','sparkles'],['lookbook','Lookbook','bookmark']],GN=[['female','Womenswear'],['male','Menswear'],['non_binary','Non-binary']];
+const ld=()=>{try{return JSON.parse(localStorage.getItem('folio:profile'))}catch{return null}};
 const flag=(w,hist)=>hist.map(o=>({...o,has_deleted_items:o.ids.some(i=>w.some(x=>x.id===i&&x.is_deleted))}));
-const deleteItem=(id,w,hist)=>{const n=w.map(x=>x.id===id?{...x,is_deleted:true,deleted_at:new Date().toISOString()}:x);return{wardrobe:n,history:flag(n,hist)}};
-const restoreItem=(id,w,hist)=>{const n=w.map(x=>x.id===id?{...x,is_deleted:false,deleted_at:null}:x);return{wardrobe:n,history:flag(n,hist)}};
-const ProfileModal=({p,onSave,onClose})=>{const [n,setN]=useState(p?p.name:''),[g,setG]=useState(p?p.gender:'');
-return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md" role="dialog" aria-label="Your profile">
-<div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">${p?'Your profile':'Welcome to Folio'}</h2>${p&&h`<button onClick=${onClose} aria-label="Close"><${I} n="x"/></button>`}</div>
-${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts, proportions and lengths fit.</p>`}
-<input class="in mb-4" placeholder="Name" value=${n} onInput=${e=>setN(e.target.value)} aria-label="Name"/>
-<div class="flex flex-wrap gap-2 mb-6">${GN.map(([k,l])=>h`<button key=${k} class="chip ${g===k?'on':''}" onClick=${()=>setG(k)}>${l}</button>`)}</div>
-<button class="btn p w-full justify-center" disabled=${!n.trim()||!g} onClick=${()=>onSave({name:n.trim(),gender:g})}>${p?'Save changes':'Continue'}</button></div></div>`};
+const dedupeSaved=list=>{const seen=new Set(),out=[];for(const it of list){if(!it||!Array.isArray(it.ids))continue;const k=outfitKey(it.ids);if(!seen.has(k)){seen.add(k);out.push(it)}}return out};
+const ProfileModal=({p,onSave,onClose})=>{const [n,setN]=useState(p?.name||''),[g,setG]=useState(p?.gender||'');return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md"><div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">${p?'Your profile':'Welcome to Folio'}</h2>${p&&h`<button onClick=${onClose}><${I} n="x"/></button>`}</div>${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts and proportions fit.</p>`}<input class="in mb-4" placeholder="Name" value=${n} onInput=${e=>setN(e.target.value)}/><div class="flex flex-wrap gap-2 mb-6">${GN.map(([k,l])=>h`<button key=${k} class="chip ${g===k?'on':''}" onClick=${()=>setG(k)}>${l}</button>`)}</div><button class="btn p w-full justify-center" disabled=${!n.trim()||!g} onClick=${()=>onSave({name:n.trim(),gender:g})}>${p?'Save changes':'Continue'}</button></div></div>`};
 
 const App=()=>{
   const [view,setView]=useState('landing'),[tab,setTab]=useState('today'),[cl,setCl]=useState(SEED),[saved,setSaved]=useState([]),[ready,setReady]=useState(false),[pf,setPf]=useState(ld),[edit,setEdit]=useState(false),[undo,setUndo]=useState(null),tm=useRef();
-
-  useEffect(()=>{
-    let live=true;
-    (async()=>{
-      const [cSaved,lSaved]=await Promise.all([dbGet('closet'),dbGet('lookbook')]);
-      if(!live)return;
-      if(Array.isArray(cSaved))setCl(cSaved);
-      if(Array.isArray(lSaved))setSaved(lSaved);
-      setReady(true);
-    })();
-    return()=>{live=false};
-  },[]);
-
+  useEffect(()=>{let live=true;(async()=>{const [c,l]=await Promise.all([dbGet('closet'),dbGet('lookbook')]);if(!live)return;if(Array.isArray(c))setCl(c);if(Array.isArray(l))setSaved(dedupeSaved(l));setReady(true)})();return()=>{live=false}},[]);
   useEffect(()=>{if(ready)dbSet('closet',cl)},[cl,ready]);
   useEffect(()=>{if(ready)dbSet('lookbook',saved)},[saved,ready]);
 
   const go=t=>{setTab(t);setView('app');window.scrollTo(0,0)};
-  const setP=x=>{setPf(x);setEdit(false);try{localStorage.setItem('folio:profile',JSON.stringify(x))}catch(e){}};
-  const editItem=updated=>setCl(c=>c.map(x=>x.id===updated.id?updated:x));
-  const remove=id=>{const r=deleteItem(id,cl,saved);setUndo(cl.find(x=>x.id===id));setCl(r.wardrobe);setSaved(r.history);clearTimeout(tm.current);tm.current=setTimeout(()=>setUndo(null),6000)};
-  const back=()=>{const r=restoreItem(undo.id,cl,saved);setCl(r.wardrobe);setSaved(r.history);setUndo(null)};
-  const toggleFav=id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x));
-  const act=cl.filter(x=>!x.is_deleted);
+  const setP=x=>{setPf(x);setEdit(false);try{localStorage.setItem('folio:profile',JSON.stringify(x))}catch{}};
+  const remove=id=>{const n=cl.map(x=>x.id===id?{...x,is_deleted:true}:x);setUndo(cl.find(x=>x.id===id));setCl(n);setSaved(flag(n,saved));clearTimeout(tm.current);tm.current=setTimeout(()=>setUndo(null),6000)};
+  const back=()=>{const n=cl.map(x=>x.id===undo.id?{...x,is_deleted:false}:x);setCl(n);setSaved(flag(n,saved));setUndo(null)};
+  const act=useMemo(()=>cl.filter(x=>!x.is_deleted),[cl]);
 
   if(view==='landing')return h`<${Landing} go=${go}/>`;
-  const save=(ids,label)=>setSaved(s=>[{ids,label,has_deleted_items:false},...s]);
-  return h`<div class="md:flex min-h-screen"><nav class="nav md:w-60 md:shrink-0 p-4 md:p-6 md:border-r flex md:flex-col gap-1 overflow-x-auto items-center md:items-stretch" style=${{borderColor:'var(--line)'}}>
+  const save=(ids,label)=>{const k=outfitKey(ids);setSaved(s=>s.some(it=>outfitKey(it.ids)===k)?s:[{id:'lb'+Date.now(),ids,label,has_deleted_items:false},...s])};
+
+  return h`<div class="md:flex min-h-screen"><nav class="md:w-60 md:shrink-0 p-4 md:p-6 md:border-r flex md:flex-col gap-1 overflow-x-auto items-center md:items-stretch" style=${{borderColor:'var(--line)'}}>
 <button class="serif text-3xl md:mb-8 mr-4 md:mr-0 text-left" onClick=${()=>setView('landing')}>Folio</button>
-${TABS.map(([k,l,ic])=>h`<button key=${k} onClick=${()=>setTab(k)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap" style=${{background:tab===k?'var(--ink)':'transparent',color:tab===k?'var(--bg)':'var(--ink)'}}><${I} n=${ic} s=${16}/>${l}</button>`)}
-${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap md:mt-auto ml-auto md:ml-0" aria-label="Edit profile"><${I} n="user" s=${16}/>${pf.name}</button>`}</nav>
-<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>setCl([x,...cl])} editItem=${editItem} del=${remove} fav=${toggleFav}/>`:h`<${Today} cl=${act} all=${cl} saved=${saved} save=${save} p=${pf||{name:'',gender:'non_binary'}}/>`}</main>
+${TABS.map(([k,l,ic])=>h`<button key=${k} onClick=${()=>setTab(k)} class="flex items-center justify-between gap-2 px-3 py-2 rounded-full text-sm whitespace-nowrap" style=${{background:tab===k?'var(--ink)':'transparent',color:tab===k?'var(--bg)':'var(--ink)'}}><span class="flex items-center gap-3"><${I} n=${ic} s=${16}/>${l}</span>${k==='lookbook'&&saved.length>0&&h`<span class="text-xs px-1.5 py-0.5 rounded-full" style=${{background:tab===k?'var(--bg)':'var(--tile)',color:tab===k?'var(--ink)':'var(--mut)'}}>${saved.length}</span>`}</button>`)}
+${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap"><${I} n="user" s=${16}/>${pf.name}</button>`}</nav>
+<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>setCl([x,...cl])} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} p=${pf||{name:'',gender:'non_binary'}} goLookbook=${()=>setTab('lookbook')}/>`}</main>
 ${(!pf||edit)&&h`<${ProfileModal} p=${edit?pf:null} onSave=${setP} onClose=${()=>setEdit(false)}/>`}
-${undo&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-4 text-sm z-40" role="status">Removed ${undo.name}<button class="underline" onClick=${back}>Undo</button></div>`}</div>`};
+${undo&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-4 text-sm z-40">Removed ${undo.name}<button class="underline" onClick=${back}>Undo</button></div>`}</div>`;
+};
 ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
 </script></body></html>
