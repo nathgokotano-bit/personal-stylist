@@ -579,7 +579,7 @@ const LookbookPage=({saved,all,delSaved,goToday})=>h`<div>
   ${saved.length?h`<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">${saved.map((s,k)=>{const items=s.ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);return h`<div key=${s.id||outfitKey(s.ids)+'-'+k} class="card p-3 relative"><button type="button" class="absolute top-5 right-5 z-10 rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>delSaved(k)} aria-label="Delete saved look"><${I} n="trash" s=${15}/></button><${Collage} ids=${s.ids} cl=${all}/><div class="px-1 pt-3"><p class="text-sm font-medium">${s.label}</p>${s.has_deleted_items&&h`<p class="text-xs mut mt-0.5">Includes a removed piece</p>`}<ul class="text-xs mut mt-2 space-y-0.5">${items.map(it=>h`<li key=${it.id}>${it.name} (${it.color})</li>`)}</ul></div></div>`})}</div>`:h`<div class="card p-8 text-center max-w-md"><p class="serif text-2xl mb-2">Your lookbook is empty</p><p class="mut text-sm mb-5">Save outfits from Today’s Look to keep your favorite combinations here.</p><button type="button" class="btn p" onClick=${goToday}>Go to Today’s Look</button></div>`}
 </div>`;
 
-const TABS=[['closet','My Closet','shirt'],['today','Today’s Look','sparkles'],['lookbook','Lookbook','bookmark']],GN=[['female','Womenswear'],['male','Menswear'],['non_binary','Non-binary']];
+const TABS=[['closet','My Closet','shirt'],['today','Today’s Look','sparkles'],['lookbook','Lookbook','bookmark'],['account','Account','user']],GN=[['female','Womenswear'],['male','Menswear'],['non_binary','Non-binary']];
 const ld=()=>{try{return JSON.parse(localStorage.getItem('folio:profile'))}catch{return null}};
 const flag=(w,hist)=>hist.map(o=>({...o,has_deleted_items:o.ids.some(i=>w.some(x=>x.id===i&&x.is_deleted))}));
 const dedupeSaved=list=>{const seen=new Set(),out=[];for(const it of list){if(!it||!Array.isArray(it.ids))continue;const k=outfitKey(it.ids);if(!seen.has(k)){seen.add(k);out.push(it)}}return out};
@@ -596,8 +596,8 @@ const signUp=async(name,pw)=>{const u=norm(name),a=accts(),first=!Object.keys(a)
 if(u.length<3)throw new Error('Username needs at least 3 characters.');if(pw.length<6)throw new Error('Password needs at least 6 characters.');if(a[u])throw new Error('That username is already taken on this device.');
 const salt=crypto.getRandomValues(new Uint8Array(16)),hash=await kdf(pw,salt);
 if(first){const [c,l]=await Promise.all([dbGet('closet'),dbGet('lookbook')]);if(c)await dbSet('closet:'+u,c);if(l)await dbSet('lookbook:'+u,l)}
-a[u]={salt:b64(salt),hash,profile:first?ld():null};localStorage.setItem(AK,JSON.stringify(a));return u};
-const logIn=async(name,pw)=>{const u=norm(name),r=accts()[u];if(!r)throw new Error('No account with that username.');if(await kdf(pw,unb64(r.salt))!==r.hash)throw new Error('Wrong password.');return u};
+a[u]={salt:b64(salt),hash,profile:first?ld():null,pw};localStorage.setItem(AK,JSON.stringify(a));return u};
+const logIn=async(name,pw)=>{const u=norm(name),r=accts()[u];if(!r)throw new Error('No account with that username.');if(await kdf(pw,unb64(r.salt))!==r.hash)throw new Error('Wrong password.');if(r.keep!==false){const a=accts();a[u].pw=pw;try{localStorage.setItem(AK,JSON.stringify(a))}catch{}}return u};
 const Auth=({done,back})=>{const names=Object.keys(accts());const [mode,setM]=useState(names.length?'in':'up'),[u,setU]=useState(''),[pw,setPw]=useState(''),[pw2,setPw2]=useState(''),[err,setErr]=useState(''),[busy,setB]=useState(false);
 const go=async()=>{setErr('');if(mode==='up'&&pw!==pw2)return setErr('Passwords do not match.');setB(true);try{done(await(mode==='up'?signUp:logIn)(u,pw))}catch(e){setErr(e.message||'Something went wrong.');setB(false)}};
 const key=e=>{if(e.key==='Enter')go()};
@@ -610,6 +610,14 @@ ${mode==='up'&&h`<input class="in" type="password" placeholder="Confirm password
 ${err&&h`<p class="text-sm mt-3" role="alert">${err}</p>`}
 <button class="btn p w-full justify-center mt-5" disabled=${busy||!u||!pw} onClick=${go}>${busy?'One moment…':mode==='up'?'Create account':'Log in'}</button>
 <button class="text-sm mut underline mt-4" onClick=${()=>{setM(mode==='up'?'in':'up');setErr('')}}>${mode==='up'?'I already have an account':'Create a new account'}</button></div></div>`};
+const setKeep=(u,keep)=>{const a=accts();if(a[u]){a[u].keep=keep;if(!keep)delete a[u].pw;try{localStorage.setItem(AK,JSON.stringify(a))}catch{}}};
+const AccountPage=({user,pf})=>{const [show,setShow]=useState(false),[,bump]=useState(0),r=acct(user),keep=r.keep!==false;
+return h`<div><h1 class="serif text-5xl mb-6">Account</h1><div class="card p-6 max-w-md grid gap-4 text-sm">
+<div><p class="mut">Username</p><p class="text-base">${user}</p></div>
+${pf&&h`<div><p class="mut">Name</p><p class="text-base">${pf.name}</p></div>`}
+<div><p class="mut">Password</p>${r.pw?h`<div class="flex items-center gap-3"><span class="text-base font-mono break-all">${show?r.pw:'•'.repeat(Math.min(r.pw.length,16))}</span><button class="chip" onClick=${()=>setShow(!show)}>${show?'Hide':'Show'}</button></div>`:h`<p class="mut">${keep?'Not saved yet. It will appear here after you next log in.':'Saving is turned off.'}</p>`}</div>
+<p class="mut">Your password is kept on this device only, as plain text, so anyone who can open this browser’s storage could read it. Don’t reuse a password from another site.</p>
+<button class="chip justify-self-start" onClick=${()=>{setKeep(user,!keep);setShow(false);bump(n=>n+1)}}>${keep?'Stop saving my password':'Save my password again'}</button></div></div>`};
 const Root=()=>{const [user,setUser]=useState(()=>{try{const t=localStorage.getItem(SK);return t&&accts()[t]?t:null}catch{return null}}),[auth,setAuth]=useState(false);
 const done=u=>{try{localStorage.setItem(SK,u)}catch{}setUser(u)};
 const out=()=>{try{localStorage.removeItem(SK)}catch{}setUser(null);setAuth(true)};
@@ -657,7 +665,7 @@ ${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3
 <button type="button" onClick=${out} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap mut hover:opacity-80">Log out</button>
 <button type="button" onClick=${downloadOrInstall} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap mut hover:opacity-80"><${I} n="download" s=${16}/>Download app</button>
 ${dlMsg&&h`<p class="text-xs mut px-3 mt-1 max-w-[14rem]">${dlMsg}</p>`}</nav>
-<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>{setCl([x,...cl]);setFresh(x.id);setNote(true);clearTimeout(nt.current);nt.current=setTimeout(()=>setNote(false),8000)}} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} markWorn=${markWorn} p=${pf||{name:'',gender:'non_binary',skin_undertone:'neutral',preferred_vibe:'smart_casual'}} goLookbook=${()=>setTab('lookbook')} goCloset=${()=>setTab('closet')} featured=${fresh} clearFeatured=${()=>setFresh(null)}/>`}</main>
+<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>{setCl([x,...cl]);setFresh(x.id);setNote(true);clearTimeout(nt.current);nt.current=setTimeout(()=>setNote(false),8000)}} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:tab==='account'?h`<${AccountPage} user=${user} pf=${pf}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} markWorn=${markWorn} p=${pf||{name:'',gender:'non_binary',skin_undertone:'neutral',preferred_vibe:'smart_casual'}} goLookbook=${()=>setTab('lookbook')} goCloset=${()=>setTab('closet')} featured=${fresh} clearFeatured=${()=>setFresh(null)}/>`}</main>
 ${note&&fresh&&!undo&&tab==='closet'&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-3 text-sm z-40 whitespace-nowrap">Your new outfit is ready<button type="button" class="btn p" onClick=${()=>{setNote(false);setTab('today')}}>See outfit</button></div>`}
 ${(!pf||edit)&&h`<${ProfileModal} p=${edit?pf:null} onSave=${setP} onClose=${()=>setEdit(false)}/>`}
 ${undo&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-4 text-sm z-40">Removed ${undo.name}<button class="underline" onClick=${back}>Undo</button></div>`}</div>`;
