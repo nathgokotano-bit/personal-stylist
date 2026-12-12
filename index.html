@@ -130,8 +130,13 @@ if(x1-x0<10||y1-y0<10)return null;
 const pd=Math.round(Math.max(x1-x0,y1-y0)*.04),o=document.createElement('canvas');o.width=x1-x0+1+pd*2;o.height=y1-y0+1+pd*2;o.getContext('2d').drawImage(c,x0,y0,x1-x0+1,y1-y0+1,pd,pd,x1-x0+1,y1-y0+1);
 return{img:o.toDataURL('image/png'),color:near(n?S.map(v=>v/n):[128,128,128])}};
 
-const cut=async f=>{
-  const rawUrl=await fileToDataUrl(f);
+const keepOriginal=async rawUrl=>{
+  const origCv=await toCv(rawUrl);
+  const origRes=finish(origCv);
+  return{img:origRes?origRes.img:rawUrl,color:origRes?origRes.color:'Neutral',mode:'background removal off'};
+};
+
+const cut=async(f,rawUrl)=>{
   let c,mode='AI model';
   try{
     const rm=await seg();
@@ -147,26 +152,58 @@ const cut=async f=>{
   }
   const res=finish(c);
   if(res)return{...res,mode};
-  const origCv=await toCv(rawUrl);
-  const origRes=finish(origCv);
-  return{img:origRes?origRes.img:rawUrl,color:origRes?origRes.color:'Neutral',mode:'original photo kept'};
+  return keepOriginal(rawUrl);
 };
 
-const AddModal=({onClose,onSave})=>{const [d,setD]=useState({img:null,busy:false,name:'',cat:'Tops',color:'',mode:'',err:''}),fileRef=useRef();
-const pick=async e=>{
-  const f=e.target.files?.[0];
-  e.target.value='';
-  if(!f)return;
-  const autoName=f.name.replace(/\.\w+$/,'').replace(/[-_]+/g,' ').slice(0,40);
-  setD(v=>({...v,busy:true,err:'',name:v.name||autoName}));
-  try{
-    const r=await cut(f);
-    setD(v=>({...v,...r,busy:false}));
-  }catch(err){
-    setD(v=>({...v,busy:false,err:'Could not read that image file. Try a JPG or PNG photo.'}));
-  }
-};
-return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md" role="dialog" aria-label="Add item">
+const AddModal=({onClose,onSave})=>{
+  const [d,setD]=useState({img:null,rawUrl:null,file:null,cutCache:null,origCache:null,rmBg:true,busy:false,name:'',cat:'Tops',color:'',mode:'',err:''});
+  const fileRef=useRef();
+
+  const pick=async e=>{
+    const f=e.target.files?.[0];
+    e.target.value='';
+    if(!f)return;
+    const autoName=f.name.replace(/\.\w+$/,'').replace(/[-_]+/g,' ').slice(0,40);
+    setD(v=>({...v,busy:true,err:'',cutCache:null,origCache:null,name:v.name||autoName}));
+    try{
+      const rawUrl=await fileToDataUrl(f);
+      const orig=await keepOriginal(rawUrl);
+      if(!d.rmBg){
+        setD(v=>({...v,...orig,rawUrl,file:f,origCache:orig,busy:false}));
+        return;
+      }
+      const res=await cut(f,rawUrl);
+      setD(v=>({...v,...res,rawUrl,file:f,cutCache:res,origCache:orig,busy:false}));
+    }catch(err){
+      setD(v=>({...v,busy:false,err:'Could not read that image file. Try a JPG or PNG photo.'}));
+    }
+  };
+
+  const toggleBg=async()=>{
+    const next=!d.rmBg;
+    if(!d.rawUrl){
+      setD(v=>({...v,rmBg:next}));
+      return;
+    }
+    if(!next){
+      const orig=d.origCache||await keepOriginal(d.rawUrl);
+      setD(v=>({...v,...orig,origCache:orig,rmBg:false,err:''}));
+      return;
+    }
+    if(d.cutCache){
+      setD(v=>({...v,...d.cutCache,rmBg:true,err:''}));
+      return;
+    }
+    setD(v=>({...v,rmBg:true,busy:true,err:''}));
+    try{
+      const res=await cut(d.file,d.rawUrl);
+      setD(v=>({...v,...res,cutCache:res,busy:false}));
+    }catch(err){
+      setD(v=>({...v,busy:false,err:'Could not remove background on this photo.'}));
+    }
+  };
+
+  return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md" role="dialog" aria-label="Add item">
 <div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">Add item</h2><button type="button" onClick=${onClose} aria-label="Close"><${I} n="x"/></button></div>
 <input ref=${fileRef} type="file" accept="image/*" class="sr-only" onChange=${pick}/>
 ${d.busy
@@ -175,6 +212,18 @@ ${d.busy
     ?h`<div class="mb-2"><div class="tile w-full" style=${{aspectRatio:'16/10'}}><img src=${d.img} class="max-h-44 object-contain p-2" alt="Cutout preview"/></div><button type="button" class="text-xs underline mut mt-2" onClick=${()=>fileRef.current?.click()}>Choose a different photo</button></div>`
     :h`<button type="button" class="tile w-full cursor-pointer mb-2" style=${{aspectRatio:'16/10'}} onClick=${()=>fileRef.current?.click()}><span class="mut text-sm flex gap-2 items-center"><${I} n="upload" s=${16}/>Upload a clothing photo</span></button>`
 }
+<div class="flex items-center justify-between py-2 px-3 my-2 rounded-xl border" style=${{borderColor:'var(--line)',background:'var(--tile)'}}>
+  <div>
+    <p class="text-sm font-medium">Auto-remove background</p>
+    <p class="text-xs mut">Turn off if your photo already has no background</p>
+  </div>
+  <button type="button" role="switch" aria-checked=${d.rmBg} disabled=${d.busy} onClick=${toggleBg}
+    class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0"
+    style=${{background:d.rmBg?'var(--ink)':'var(--line)',opacity:d.busy?.5:1}}>
+    <span class="block w-5 h-5 rounded-full transition-transform"
+      style=${{background:'var(--card)',transform:d.rmBg?'translateX(20px)':'translateX(0)'}}></span>
+  </button>
+</div>
 ${d.err&&h`<p class="text-sm mb-3" style=${{color:'#dc2626'}}>${d.err}</p>`}
 ${d.img&&!d.busy&&h`<p class="text-sm mut mb-3">Ready (${d.mode}). Colour detected: ${d.color||'Neutral'}.</p>`}
 <div class="grid gap-3"><input class="in" placeholder="Name" value=${d.name} onInput=${e=>setD({...d,name:e.target.value})}/>
@@ -215,7 +264,6 @@ ${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts, propo
 const App=()=>{
   const [view,setView]=useState('landing'),[tab,setTab]=useState('today'),[cl,setCl]=useState(SEED),[saved,setSaved]=useState([]),[ready,setReady]=useState(false),[pf,setPf]=useState(ld),[edit,setEdit]=useState(false),[undo,setUndo]=useState(null),tm=useRef();
 
-  // Load saved closet & lookbook from the user's device on startup
   useEffect(()=>{
     let live=true;
     (async()=>{
@@ -228,7 +276,6 @@ const App=()=>{
     return()=>{live=false};
   },[]);
 
-  // Persist closet & lookbook to the user's device whenever they change
   useEffect(()=>{if(ready)dbSet('closet',cl)},[cl,ready]);
   useEffect(()=>{if(ready)dbSet('lookbook',saved)},[saved,ready]);
 
