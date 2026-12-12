@@ -86,6 +86,9 @@ const colorNameToHex=(raw,fb)=>{
 };
 const NEUTRALS=new Set(['black','white','ivory','cream','stone','taupe','charcoal','espresso','grey','gray','beige','tan','camel','silver']);
 const isDressItem=x=>x&&(x.cat==='Dresses'||/dress/i.test(`${x.sub||''} ${x.name||''}`));
+const isTopItem=x=>x&&(x.cat==='Tops'||/top|tee|t-shirt|shirt|polo|tank|sweater|hoodie|blouse|knit/i.test(`${x.sub||''} ${x.name||''}`));
+const isBottomItem=x=>x&&(x.cat==='Bottoms'||/pant|jean|trouser|short|skirt/i.test(`${x.sub||''} ${x.name||''}`));
+const isOuterItem=x=>x&&(x.cat==='Outerwear'||/jacket|coat|blazer|cardigan|outerwear|hoodie/i.test(`${x.sub||''} ${x.name||''}`));
 const outfitKey=ids=>[...(ids||[])].sort().join('|');
 const colorMatches=(it,t)=>{
   if(!t||t==='Any')return true;
@@ -107,8 +110,14 @@ const harmonyBonus=(its,target)=>{
 const buildRankedOutfits=(cl0,temp,q,gender,targetColor,dressType='All')=>{
   const cl=cl0.filter(x=>!x.is_deleted&&!(gender==='male'&&(x.sub==='Skirt'||isDressItem(x)))&&!(gender!=='female'&&isDressItem(x)));
   const f=/washday/i.test(q)?1:/dress/i.test(q)?3:2;
-  const byCat=cat=>{const s=cl.filter(x=>x.cat===cat&&!(temp>=22&&x.s==='cool')&&!(temp<16&&x.s==='warm'));return s.length?s:cl.filter(x=>x.cat===cat)};
-  const shoes=byCat('Shoes'),outers=byCat('Outerwear').slice(0,5),accs=byCat('Accessories').slice(0,5);
+  const pickPool=(pred,cat)=>{
+    const allMatch=cl.filter(x=>pred(x)||x.cat===cat);
+    const s=allMatch.filter(x=>!(temp>=22&&x.s==='cool')&&!(temp<16&&x.s==='warm'));
+    return s.length?s:allMatch;
+  };
+  const shoes=pickPool(x=>x.cat==='Shoes','Shoes');
+  const outers=pickPool(isOuterItem,'Outerwear').slice(0,5);
+  const accs=pickPool(x=>x.cat==='Accessories','Accessories').slice(0,5);
   const outerChoices=[null,...outers],accChoices=[null,...accs],shoeChoices=shoes.length?[...shoes,null]:[null];
   const candidates=[];
 
@@ -123,29 +132,28 @@ const buildRankedOutfits=(cl0,temp,q,gender,targetColor,dressType='All')=>{
             const its=[ou,dr,sh,ac].filter(Boolean),hb=harmonyBonus(its,targetColor);
             if(hb<=-50)continue;
             const avg=its.reduce((sum,x)=>sum-Math.abs((x.f||3)-f)*1.1+(x.fav?1.4:0)+(isDressItem(x)?1.6:0),0)/its.length;
-            candidates.push({ids:its.map(x=>x.id),score:hb+avg*2.2});
+            candidates.push({ids:its.map(x=>x.id),missingTop:!dr,missingOuter:!ou&&outers.length>0,score:hb+avg*2.2});
           }
   }else{
-    const tops=byCat('Tops'),bottoms=byCat('Bottoms');
-    // Require at least 1 Top and 1 Bottom so outfits never suggest going out without a shirt or pants
-    if(!tops.length||!bottoms.length){
-      const missing=!tops.length&&!bottoms.length?'a top and bottom':!tops.length?'a top (shirt/tee)':'a bottom (pants/jeans/skirt)';
-      return[{ids:[],emptyMsg:`Add ${missing} to your closet so Folio can build complete outfits.`}];
-    }
-    for(const t of tops)
-      for(const b of bottoms)
+    const tops=pickPool(isTopItem,'Tops'),bottoms=pickPool(isBottomItem,'Bottoms');
+    const topChoices=tops.length?tops:[null];
+    const botChoices=bottoms.length?bottoms:[null];
+    for(const t of topChoices)
+      for(const b of bottoms.length?botChoices:[null])
         for(const sh of shoeChoices)
           for(const ou of outerChoices)
             for(const ac of accChoices){
               const its=[ou,t,b,sh,ac].filter(Boolean),hb=harmonyBonus(its,targetColor);
               if(hb<=-50)continue;
+              // Strongly favor outfits that include a Top so you don't go out without one
+              const topPenalty=!t?-12:(tops.length>0?3:0);
               const avg=its.reduce((sum,x)=>{
                 let s=-Math.abs((x.f||3)-f)*1.1+(x.fav?1.4:0);
                 if(q==='Washday casual outfit'&&/relaxed|flowy|low|t-shirt|tank|sneaker/i.test(`${x.fit||''} ${x.sub||''}`))s+=1.1;
                 if(q==='Coffee date'&&/regular|slim|flowy|shirt|sweater|loafer|sneaker|bag/i.test(`${x.fit||''} ${x.sub||''}`))s+=0.8;
                 return sum+s;
               },0)/its.length;
-              candidates.push({ids:its.map(x=>x.id),score:hb+avg*2.2+(its.length>=2&&its.length<=4?0.8:0)});
+              candidates.push({ids:its.map(x=>x.id),missingTop:!t,missingOuter:!ou&&outers.length>0,score:hb+topPenalty+avg*2.2+(its.length>=2&&its.length<=4?0.8:0)});
             }
   }
 
@@ -153,7 +161,7 @@ const buildRankedOutfits=(cl0,temp,q,gender,targetColor,dressType='All')=>{
   const seen=new Set(),ranked=[];
   for(const c of candidates){
     const key=outfitKey(c.ids);if(seen.has(key))continue;
-    seen.add(key);ranked.push({ids:c.ids});if(ranked.length>=25)break;
+    seen.add(key);ranked.push({ids:c.ids,missingTop:c.missingTop,missingOuter:c.missingOuter});if(ranked.length>=25)break;
   }
   if(!ranked.length&&targetColor&&targetColor!=='Any')return buildRankedOutfits(cl0,temp,q,gender,'Any',dressType);
   return ranked.length?ranked:[{ids:[],emptyMsg:'Add a few pieces to your closet to generate outfit ideas.'}];
@@ -254,7 +262,7 @@ ${!list.length&&h`<p class="mut text-sm mb-4">Nothing here yet.</p>`}<div class=
 ${m&&h`<${AddModal} onClose=${()=>setM(false)} onSave=${x=>{add(x);setM(false)}}/>`}${editing&&h`<${EditModal} item=${editing} onClose=${()=>setEditing(null)} onSave=${x=>{editItem(x);setEditing(null)}}/>`}</div>`;
 };
 
-const Today=({cl,saved,save,p,goLookbook})=>{
+const Today=({cl,saved,save,p,goLookbook,goCloset})=>{
   const isFemale=p?.gender==='female';
   const occList=useMemo(()=>isFemale?['Coffee date','Washday casual outfit','Dress']:['Coffee date','Washday casual outfit'],[isFemale]);
   const [q,setQ]=useState('Coffee date'),[dressType,setDressType]=useState('All'),[mindColor,setMindColor]=useState('Any'),[idx,setIdx]=useState(0),[loopNotice,setLoopNotice]=useState(false);
@@ -293,6 +301,7 @@ ${isFemale&&activeOcc==='Dress'&&h`<div class="mb-4"><p class="text-xs uppercase
 <div class="grid lg:grid-cols-[1.1fr_1fr] gap-6 items-start"><div class="card p-4"><${Collage} ids=${o.ids} cl=${cl}/></div>
 <div class="flex flex-col gap-5">
   <div class="flex items-center justify-between flex-wrap gap-2"><span class="chip on">Look ${safeIdx+1} of ${outs.length} · ${safeIdx===0?'Best match':'Option '+(safeIdx+1)}</span>${loopNotice&&h`<span class="text-xs mut">Looped back to the first recommended outfit</span>`}</div>
+  ${o.missingTop&&o.ids.length>0&&h`<div class="card p-3 text-xs mut flex items-center justify-between gap-3"><span>No <strong>Tops</strong> detected in your closet for this filter—showing available pieces only.</span><button type="button" class="underline shrink-0" style=${{color:'var(--ink)'}} onClick=${goCloset}>Add top</button></div>`}
   ${o.ids.length?h`<ul class="space-y-1.5 text-base">${o.ids.map(id=>cl.find(x=>x.id===id)).filter(Boolean).map(x=>h`<li key=${x.id} class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full border shrink-0" style=${{background:x.hex||'#A89886',borderColor:'rgba(128,128,128,.35)'}}></span><span>${x.name}</span><span class="mut text-sm">(${x.color})</span></li>`)}</ul>`:h`<p class="mut text-sm">${o.emptyMsg}</p>`}
   <div class="flex flex-wrap items-center gap-3 pt-1">
     <button type="button" class="btn" onClick=${handleNext}>Next <${I} n="arrow" s=${16}/></button>
@@ -331,7 +340,7 @@ const App=()=>{
 <button class="serif text-3xl md:mb-8 mr-4 md:mr-0 text-left" onClick=${()=>setView('landing')}>Folio</button>
 ${TABS.map(([k,l,ic])=>h`<button key=${k} onClick=${()=>setTab(k)} class="flex items-center justify-between gap-2 px-3 py-2 rounded-full text-sm whitespace-nowrap" style=${{background:tab===k?'var(--ink)':'transparent',color:tab===k?'var(--bg)':'var(--ink)'}}><span class="flex items-center gap-3"><${I} n=${ic} s=${16}/>${l}</span>${k==='lookbook'&&saved.length>0&&h`<span class="text-xs px-1.5 py-0.5 rounded-full" style=${{background:tab===k?'var(--bg)':'var(--tile)',color:tab===k?'var(--ink)':'var(--mut)'}}>${saved.length}</span>`}</button>`)}
 ${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap"><${I} n="user" s=${16}/>${pf.name}</button>`}</nav>
-<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>setCl([x,...cl])} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} p=${pf||{name:'',gender:'non_binary'}} goLookbook=${()=>setTab('lookbook')}/>`}</main>
+<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>setCl([x,...cl])} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} p=${pf||{name:'',gender:'non_binary'}} goLookbook=${()=>setTab('lookbook')} goCloset=${()=>setTab('closet')}/>`}</main>
 ${(!pf||edit)&&h`<${ProfileModal} p=${edit?pf:null} onSave=${setP} onClose=${()=>setEdit(false)}/>`}
 ${undo&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-4 text-sm z-40">Removed ${undo.name}<button class="underline" onClick=${back}>Undo</button></div>`}</div>`;
 };
