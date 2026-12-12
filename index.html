@@ -1,10 +1,10 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Folio – AI personal stylist</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Personal Stylist</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FAF9F6">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Folio">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141414'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' fill='%23FAF9F6'%3EF%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141414'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' fill='%23FAF9F6'%3EF%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-title" content="Dalilah Pretty">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141414'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' fill='%23FAF9F6'%3ED%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141414'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' fill='%23FAF9F6'%3ED%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
@@ -29,8 +29,8 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-seri
 </style></head><body><div id="root"></div>
 <script>
 (()=>{
-  const icon='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%23141414%27/%3E%3Ctext x=%2732%27 y=%2744%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-size=%2736%27 fill=%27%23FAF9F6%27%3EF%3C/text%3E%3C/svg%3E';
-  const mf={name:'Folio – AI personal stylist',short_name:'Folio',start_url:'.',display:'standalone',background_color:'#121211',theme_color:'#121211',icons:[{src:icon,sizes:'64x64',type:'image/svg+xml',purpose:'any'}]};
+  const icon='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%23141414%27/%3E%3Ctext x=%2732%27 y=%2744%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-size=%2736%27 fill=%27%23FAF9F6%27%3ED%3C/text%3E%3C/svg%3E';
+  const mf={name:'Dalilah Pretty',short_name:'Dalilah Pretty',start_url:'.',display:'standalone',background_color:'#121211',theme_color:'#121211',icons:[{src:icon,sizes:'64x64',type:'image/svg+xml',purpose:'any'}]};
   const link=document.createElement('link');link.rel='manifest';link.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(link);
 })();
 const {useState,useRef,useEffect,useMemo,memo}=React,h=htm.bind(React.createElement);
@@ -408,17 +408,17 @@ const Tile=memo(({it})=>h`<div class="tile ${it.img?'ph':''}"><${Art} it=${it}/>
 const Collage=memo(({ids,cl})=>{const its=ids.map(i=>cl.find(x=>x.id===i)).filter(Boolean).sort((a,b)=>ORD.indexOf(a.cat)-ORD.indexOf(b.cat));return h`<div class="grid gap-2 ${its.length>4?'grid-cols-3':'grid-cols-2'}">${its.map(it=>h`<${Tile} key=${it.id} it=${it}/>`)}</div>`});
 
 /* ---------- Landing ---------- */
-const FT=[['My Closet','Photograph a piece once. Folio cuts it out, tags its colour, and files it in a closet you can scan at a glance.',['1','5','11','14'],'closet','Open my closet'],['Today’s Look','Ranked outfits tailored to your occasion and color in mind, ready to save straight to your Lookbook.',['2','5','13','15'],'today','See today’s look']];
+const FT=[['My Closet','Photograph a piece once. Personal Stylist cuts it out, tags its colour, and files it in a closet you can scan at a glance.',['1','5','11','14'],'closet','Open my closet'],['Today’s Look','Ranked outfits tailored to your occasion and color in mind, ready to save straight to your Lookbook.',['2','5','13','15'],'today','See today’s look']];
 const Landing=({go})=>h`<div>
-<header class="flex items-center justify-between px-6 md:px-12 py-5"><span class="serif text-3xl">Folio</span><div class="flex gap-2"><button class="btn" onClick=${()=>go('closet')}>My Closet</button><button class="btn p" onClick=${()=>go('today')}>Today’s Look</button></div></header>
+<header class="flex items-center justify-between px-6 md:px-12 py-5"><span class="serif text-3xl">Personal Stylist</span><div class="flex gap-2"><button class="btn" onClick=${()=>go('closet')}>My Closet</button><button class="btn p" onClick=${()=>go('today')}>Today’s Look</button></div></header>
 <section class="px-6 md:px-12 pt-10 pb-16 grid lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto">
 <div><h1 class="serif text-6xl md:text-8xl leading-[.95]">Dress from the closet you already own.</h1>
-<p class="mut text-lg mt-6 max-w-md">Folio turns your clothes into a wardrobe you can read: a clean cut-out of every piece, and a fresh, considered outfit each morning.</p>
+<p class="mut text-lg mt-6 max-w-md">Personal Stylist turns your clothes into a wardrobe you can read: a clean cut-out of every piece, and a fresh, considered outfit each morning.</p>
 <div class="flex gap-3 mt-8"><button class="btn p" onClick=${()=>go('today')}>See today’s look</button><button class="btn" onClick=${()=>go('closet')}>Open my closet</button></div></div>
 <div class="grid grid-cols-[1fr_auto_1.2fr] items-center gap-3 md:gap-5"><div class="grid grid-cols-2 gap-2">${['1','5','11','14'].map(i=>h`<${Tile} key=${i} it=${SEED[i-1]}/>`)}</div><span class="mut"><${I} n="arrow" s=${22}/></span>
 <div class="card p-3"><${Collage} ids=${['9','2','5','12','14']} cl=${SEED}/><p class="serif text-xl mt-3 px-1">Washday casual edit</p></div></div></section>
 <section class="px-6 md:px-12 pb-16 max-w-7xl mx-auto grid md:grid-cols-2 gap-6">${FT.map(f=>h`<div key=${f[0]} class="card p-6 md:p-8"><h2 class="serif text-4xl">${f[0]}</h2><p class="mut mt-3 mb-6 max-w-sm">${f[1]}</p><${Collage} ids=${f[2]} cl=${SEED}/><button class="btn mt-6" onClick=${()=>go(f[3])}>${f[4]}</button></div>`)}</section>
-<footer class="px-6 md:px-12 py-10 border-t flex justify-between text-sm mut" style=${{borderColor:'var(--line)'}}><span class="serif text-2xl" style=${{color:'var(--ink)'}}>Folio</span><span>© 2026 Folio Studio. Sample wardrobe shown.</span></footer></div>`;
+<footer class="px-6 md:px-12 py-10 border-t flex justify-between text-sm mut" style=${{borderColor:'var(--line)'}}><span class="serif text-2xl" style=${{color:'var(--ink)'}}>Personal Stylist</span><span>© 2026 Personal Stylist Studio. Sample wardrobe shown.</span></footer></div>`;
 
 /* ---------- Image Cutout & Modals ---------- */
 const IMGLY='https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm',DATA='https://cdn.jsdelivr.net/npm/@imgly/background-removal-data@1.5.5/dist/';
@@ -584,7 +584,7 @@ const TABS=[['closet','My Closet','shirt'],['today','Today’s Look','sparkles']
 const ld=()=>{try{return JSON.parse(localStorage.getItem('folio:profile'))}catch{return null}};
 const flag=(w,hist)=>hist.map(o=>({...o,has_deleted_items:o.ids.some(i=>w.some(x=>x.id===i&&x.is_deleted))}));
 const dedupeSaved=list=>{const seen=new Set(),out=[];for(const it of list){if(!it||!Array.isArray(it.ids))continue;const k=outfitKey(it.ids);if(!seen.has(k)){seen.add(k);out.push(it)}}return out};
-const ProfileModal=({p,onSave,onClose})=>{const [n,setN]=useState(p?.name||''),[g,setG]=useState(p?.gender||''),[u,setU]=useState(p?.skin_undertone||'neutral'),[v,setV]=useState(p?.preferred_vibe||'smart_casual');return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md"><div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">${p?'Your profile':'Welcome to Folio'}</h2>${p&&h`<button onClick=${onClose}><${I} n="x"/></button>`}</div>${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts and proportions fit.</p>`}<input class="in mb-3" placeholder="Name" value=${n} onInput=${e=>setN(e.target.value)}/><div class="flex flex-wrap gap-2 mb-4">${GN.map(([k,l])=>h`<button key=${k} class="chip ${g===k?'on':''}" onClick=${()=>setG(k)}>${l}</button>`)}</div><div class="grid grid-cols-2 gap-2 mb-6"><select class="in" value=${u} onChange=${e=>setU(e.target.value)}><option value="neutral">Neutral undertone</option><option value="warm">Warm undertone</option><option value="cool">Cool undertone</option></select><select class="in" value=${v} onChange=${e=>setV(e.target.value)}><option value="smart_casual">Smart casual vibe</option><option value="streetwear">Streetwear vibe</option><option value="classic_tailored">Classic tailored</option><option value="minimal">Minimalist vibe</option></select></div><button class="btn p w-full justify-center" disabled=${!n.trim()||!g} onClick=${()=>onSave({name:n.trim(),gender:g,skin_undertone:u,preferred_vibe:v})}>${p?'Save changes':'Continue'}</button></div></div>`};
+const ProfileModal=({p,onSave,onClose})=>{const [n,setN]=useState(p?.name||''),[g,setG]=useState(p?.gender||''),[u,setU]=useState(p?.skin_undertone||'neutral'),[v,setV]=useState(p?.preferred_vibe||'smart_casual');return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md"><div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">${p?'Your profile':'Welcome to Personal Stylist'}</h2>${p&&h`<button onClick=${onClose}><${I} n="x"/></button>`}</div>${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts and proportions fit.</p>`}<input class="in mb-3" placeholder="Name" value=${n} onInput=${e=>setN(e.target.value)}/><div class="flex flex-wrap gap-2 mb-4">${GN.map(([k,l])=>h`<button key=${k} class="chip ${g===k?'on':''}" onClick=${()=>setG(k)}>${l}</button>`)}</div><div class="grid grid-cols-2 gap-2 mb-6"><select class="in" value=${u} onChange=${e=>setU(e.target.value)}><option value="neutral">Neutral undertone</option><option value="warm">Warm undertone</option><option value="cool">Cool undertone</option></select><select class="in" value=${v} onChange=${e=>setV(e.target.value)}><option value="smart_casual">Smart casual vibe</option><option value="streetwear">Streetwear vibe</option><option value="classic_tailored">Classic tailored</option><option value="minimal">Minimalist vibe</option></select></div><button class="btn p w-full justify-center" disabled=${!n.trim()||!g} onClick=${()=>onSave({name:n.trim(),gender:g,skin_undertone:u,preferred_vibe:v})}>${p?'Save changes':'Continue'}</button></div></div>`};
 
 /* ===== ONLINE ACCOUNTS (Supabase). Paste your two values below. Leave them empty to keep the on-device accounts. ===== */
 const SB_URL='https://mbdndjobfiikhogakzuc.supabase.co',SB_KEY='sb_publishable_JigsasIhHk82PR6T7j7dbA_6M_tGXvZ';
@@ -592,7 +592,7 @@ const sb=window.supabase&&SB_URL?window.supabase.createClient(SB_URL,SB_KEY):nul
 const loadData=async u=>{if(!sb)return[...await Promise.all([dbGet('closet:'+u),dbGet('lookbook:'+u)]),null];
 const {data,error}=await sb.from('closets').select('closet,lookbook,profile').eq('user_id',u).maybeSingle();if(error)throw error;return[data&&data.closet,data&&data.lookbook,data&&data.profile]};
 const pend={};let tmr=null;
-const saveData=(u,k,v)=>{if(!sb)return dbSet(k+':'+u,v);pend[k]=v;clearTimeout(tmr);tmr=setTimeout(async()=>{const row={user_id:u,updated_at:new Date().toISOString(),...pend};for(const x of Object.keys(pend))delete pend[x];const {error}=await sb.from('closets').upsert(row);if(error)console.error('Folio save failed',error)},900)};
+const saveData=(u,k,v)=>{if(!sb)return dbSet(k+':'+u,v);pend[k]=v;clearTimeout(tmr);tmr=setTimeout(async()=>{const row={user_id:u,updated_at:new Date().toISOString(),...pend};for(const x of Object.keys(pend))delete pend[x];const {error}=await sb.from('closets').upsert(row);if(error)console.error('Personal Stylist save failed',error)},900)};
 /* ---------- Accounts: stored in this browser. Passwords are salted + hashed (PBKDF2), never kept in plain text. ---------- */
 const AK='folio:accounts',SK='folio:session';
 const accts=()=>{try{return JSON.parse(localStorage.getItem(AK))||{}}catch{return{}}};
@@ -608,9 +608,9 @@ a[u]={salt:b64(salt),hash,profile:first?ld():null,pw};localStorage.setItem(AK,JS
 const logIn=async(name,pw)=>{const u=norm(name),r=accts()[u];if(!r)throw new Error('No account with that username.');if(await kdf(pw,unb64(r.salt))!==r.hash)throw new Error('Wrong password.');if(r.keep!==false){const a=accts();a[u].pw=pw;try{localStorage.setItem(AK,JSON.stringify(a))}catch{}}return u};
 /* Backup: moves an account (login + closet + lookbook) to another browser or device. The saved plain-text password is never included. */
 const buildBackup=async u=>{const {pw,...acc}=acct(u),[c,l]=await Promise.all([dbGet('closet:'+u),dbGet('lookbook:'+u)]);return{v:1,user:u,account:acc,closet:c,lookbook:l}};
-const exportBackup=async u=>{const url=URL.createObjectURL(new Blob([JSON.stringify(await buildBackup(u))],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='folio-backup-'+u+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)};
+const exportBackup=async u=>{const url=URL.createObjectURL(new Blob([JSON.stringify(await buildBackup(u))],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='personal-stylist-backup-'+u+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)};
 const importBackup=async f=>{let d;try{d=JSON.parse(await f.text())}catch{}
-if(!d||d.v!==1||typeof d.user!=='string'||!d.account||typeof d.account.hash!=='string'||typeof d.account.salt!=='string')throw new Error('That isn’t a Folio backup file.');
+if(!d||d.v!==1||typeof d.user!=='string'||!d.account||typeof d.account.hash!=='string'||typeof d.account.salt!=='string')throw new Error('That isn’t a Personal Stylist backup file.');
 const u=norm(d.user),a=accts();if(a[u]&&!window.confirm('An account named “'+u+'” already exists in this browser. Replace it with the backup?'))throw new Error('Restore cancelled.');
 a[u]={salt:d.account.salt,hash:d.account.hash,profile:d.account.profile||null,keep:d.account.keep};localStorage.setItem(AK,JSON.stringify(a));
 if(Array.isArray(d.closet))await dbSet('closet:'+u,d.closet);if(Array.isArray(d.lookbook))await dbSet('lookbook:'+u,d.lookbook);return u};
@@ -620,7 +620,7 @@ const go=async()=>{setErr('');if(mode!=='in'&&pw!==pw2)return setErr('Passwords 
 const key=e=>{if(e.key==='Enter')go()};
 const restore=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=await importBackup(f);setM('in');setU(n);setPw('');setErr('Backup restored. Log in with your usual password.')}catch(x){setErr(x.message||'Could not read that file.')}};
 return h`<div class="min-h-screen grid place-items-center p-4"><div class="card p-8 w-full max-w-sm">
-<button class="serif text-4xl mb-1" onClick=${back}>Folio</button><p class="mut text-sm mb-6">${mode==='up'?'Create an account to keep your closet.':mode==='reset'?'Choose a new password. Your closet stays exactly as it is.':'Welcome back. Your closet is waiting.'}</p>
+<button class="serif text-4xl mb-1" onClick=${back}>Personal Stylist</button><p class="mut text-sm mb-6">${mode==='up'?'Create an account to keep your closet.':mode==='reset'?'Choose a new password. Your closet stays exactly as it is.':'Welcome back. Your closet is waiting.'}</p>
 ${mode!=='up'&&names.length>0&&h`<div class="flex flex-wrap gap-2 mb-4">${names.map(n=>h`<button key=${n} class="chip ${norm(u)===n?'on':''}" onClick=${()=>setU(n)}>${n}</button>`)}</div>`}
 <div class="grid gap-3"><input class="in" placeholder="Username" autocomplete="username" value=${u} onInput=${e=>setU(e.target.value)} onKeyDown=${key}/>
 <input class="in" type="password" placeholder=${mode==='reset'?'New password':'Password'} autocomplete=${mode==='in'?'current-password':'new-password'} value=${pw} onInput=${e=>setPw(e.target.value)} onKeyDown=${key}/>
@@ -644,7 +644,7 @@ const go=async()=>{setMsg('');if(mode==='up'&&pw!==pw2)return setMsg('Passwords 
 try{r=mode==='up'?await sb.auth.signUp({email:e,password:pw}):mode==='in'?await sb.auth.signInWithPassword({email:e,password:pw}):await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0]})}catch(x){r={error:{message:'Could not reach the server. Check your connection.'}}}
 setB(false);if(r.error)return setMsg(r.error.message);if(mode==='up'&&!r.data.session)setMsg('Check your email to confirm your account, then log in.');if(mode==='forgot')setMsg('Reset link sent. Check your email.')};
 const key=e=>{if(e.key==='Enter')go()};
-return h`<div class="min-h-screen grid place-items-center p-4"><div class="card p-8 w-full max-w-sm"><button class="serif text-4xl mb-1" onClick=${back}>Folio</button>
+return h`<div class="min-h-screen grid place-items-center p-4"><div class="card p-8 w-full max-w-sm"><button class="serif text-4xl mb-1" onClick=${back}>Personal Stylist</button>
 <p class="mut text-sm mb-6">${mode==='up'?'Create an account. Your closet will follow you to every device.':mode==='forgot'?'Enter your email and we’ll send a reset link.':'Welcome back. Your closet is waiting.'}</p>
 <div class="grid gap-3"><input class="in" type="email" placeholder="Email" autocomplete="email" value=${em} onInput=${e=>setEm(e.target.value)} onKeyDown=${key}/>
 ${mode!=='forgot'&&h`<input class="in" type="password" placeholder="Password" autocomplete=${mode==='in'?'current-password':'new-password'} value=${pw} onInput=${e=>setPw(e.target.value)} onKeyDown=${key}/>`}
@@ -657,7 +657,7 @@ return h`<div class="min-h-screen grid place-items-center p-4"><div class="card 
 <input class="in" type="password" placeholder="New password" autocomplete="new-password" value=${pw} onInput=${e=>setPw(e.target.value)}/>${msg&&h`<p class="text-sm mt-3" role="alert">${msg}</p>`}
 <button class="btn p w-full justify-center mt-5" disabled=${pw.length<6} onClick=${async()=>{const {error}=await sb.auth.updateUser({password:pw});error?setMsg(error.message):done()}}>Save password</button></div></div>`};
 const CloudAccount=({email,onImport})=>{const [m,setM]=useState('');
-const pick=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.v!==1||!Array.isArray(d.closet))throw 0;onImport(d);setM('Imported. Your closet is now saved to your online account.')}catch{setM('That isn’t a Folio backup file.')}};
+const pick=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.v!==1||!Array.isArray(d.closet))throw 0;onImport(d);setM('Imported. Your closet is now saved to your online account.')}catch{setM('That isn’t a Personal Stylist backup file.')}};
 return h`<div><h1 class="serif text-5xl mb-6">Account</h1><div class="card p-6 max-w-md grid gap-4 text-sm"><div><p class="mut">Email</p><p class="text-base break-all">${email}</p></div>
 <p class="mut">Your closet is saved to your online account, so it follows you to any phone or browser when you log in with this email. Forgot your password? Use “Forgot password?” on the log-in screen.</p>
 <label class="chip justify-self-start cursor-pointer">Import a backup file<input type="file" accept=".json,application/json" class="sr-only" onChange=${pick}/></label>${m&&h`<p class="mut" role="status">${m}</p>`}</div></div>`};
@@ -689,10 +689,10 @@ const App=({user,out,email})=>{
     const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
     const blob=new Blob([html],{type:'text/html;charset=utf-8'});
     const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');a.href=url;a.download='folio-app.html';
+    const a=document.createElement('a');a.href=url;a.download='personal-stylist-app.html';
     document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-    setDlMsg(ios?'Saved folio-app.html · In Safari tap Share → Add to Home Screen':'Downloaded folio-app.html · Open or pin to homepage');
+    setDlMsg(ios?'Saved personal-stylist-app.html · In Safari tap Share → Add to Home Screen':'Downloaded personal-stylist-app.html · Open or pin to homepage');
     setTimeout(()=>setDlMsg(''),5000);
   };
 
@@ -709,7 +709,7 @@ if(view==='landing')return h`<${Landing} go=${go}/>`;
   const markWorn=ids=>{const today=new Date().toISOString();setCl(c=>c.map(x=>ids.includes(x.id)?{...x,last_worn_date:today}:x))};
 
   return h`<div class="md:flex min-h-screen"><nav class="sticky top-[env(safe-area-inset-top,0px)] z-30 h-[68px] md:h-screen md:self-start md:overflow-y-auto border-b md:border-b-0 md:w-60 md:shrink-0 p-4 md:p-6 md:border-r flex md:flex-col gap-1 overflow-x-auto items-center md:items-stretch" style=${{borderColor:'var(--line)',background:'var(--bg)'}}>
-<button class="serif text-3xl md:mb-8 mr-4 md:mr-0 text-left" onClick=${()=>setView('landing')}>Folio</button>
+<button class="serif text-3xl md:mb-8 mr-4 md:mr-0 text-left" onClick=${()=>setView('landing')}>Personal Stylist</button>
 ${TABS.map(([k,l,ic])=>h`<button key=${k} onClick=${()=>setTab(k)} class="flex items-center justify-between gap-2 px-3 py-2 rounded-full text-sm whitespace-nowrap" style=${{background:tab===k?'var(--ink)':'transparent',color:tab===k?'var(--bg)':'var(--ink)'}}><span class="flex items-center gap-3"><${I} n=${ic} s=${16}/>${l}</span>${k==='lookbook'&&saved.length>0&&h`<span class="text-xs px-1.5 py-0.5 rounded-full" style=${{background:tab===k?'var(--bg)':'var(--tile)',color:tab===k?'var(--ink)':'var(--mut)'}}>${saved.length}</span>`}</button>`)}
 ${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap"><${I} n="user" s=${16}/>${pf.name}</button>`}
 <button type="button" onClick=${out} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap mut hover:opacity-80">Log out</button>
