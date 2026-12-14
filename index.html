@@ -164,7 +164,7 @@ const menType=x=>{
   const outer=x.cat!=='Tops'&&kindOf(x)==='Outerwear',sub=normSub(x.sub);
   if((outer?OUTER_TYPES:TOP_TYPES).includes(sub))return sub;
   const t=(x.name||'').toLowerCase();
-  if(outer)return /flannel/.test(t)?'Flannel':/jacket|coat|blazer|bomber|harrington|coach|windbreaker|zip.?hood|hoodie.*zip/.test(t)?OPEN:/quarter|1\/4/.test(t)?PULL[1]:/sweat|pullover|sweater|hoodie/.test(t)?PULL[0]:/short.?sleeve/.test(t)?'Short-Sleeve Button-Up':/plaid|check/.test(t)?'Plaid Button-Up':'Solid/Striped Button-Up';
+  if(outer)return /flannel/.test(t)?'Flannel':/jacket|coat|blazer|bomber|harrington|coach|windbreaker|trench|parka|puffer|cardigan|zip.?hood|hoodie.*zip/.test(t)?OPEN:/quarter|1\/4/.test(t)?PULL[1]:/sweat|pullover|sweater|hoodie/.test(t)?PULL[0]:/short.?sleeve/.test(t)?'Short-Sleeve Button-Up':/plaid|check/.test(t)?'Plaid Button-Up':'Solid/Striped Button-Up';
   return /ribbed.*crew|crew.*ribbed/.test(t)?RIB:/vertical.?ribbed|ribbed.*button|button.*ribbed/.test(t)?VRIB:/quarter|1\/4|zip.?polo/.test(t)?'Quarter-Zip Polo':/johnny/.test(t)?'Johnny-Collar Polo':/tipped/.test(t)?'Tipped Polo':/polo|collar|button/.test(t)?'Polo Shirt':PLAIN;
 };
 /* Brings one saved item up to date: legacy names (Jacket, Crested Polo), and a top or layer filed under the wrong category */
@@ -186,27 +186,20 @@ const menClass=x=>{
   CLS.set(x,c);return c;
 };
 const isPull=x=>menClass(x)==='pullover';
-const BUSY=/plaid|check|stripe|print|pattern|camo|floral|graphic|logo/i,BOLD=/^(red|orange|yellow|hot pink)$/i;
-/* Rule 3, open jackets: a busy or bold polo needs a solid, plain jacket */
-const poloClash=(top,outer)=>!!top&&!!outer&&menClass(outer)==='open'&&POLO_TYPES.includes(menType(top))&&(BUSY.test(top.name||'')||BOLD.test((top.color||'').trim()))&&BUSY.test(outer.name||'');
-/* Rules 3 and 5 as one verdict. top = the visible inside top, outer = the layer worn over it.
-   Overshirt (flannel, any button-up) -> plain shirt or ribbed crewneck only.
-   Closed pullover (crewneck / quarter-zip sweatshirt) -> plain shirt only.
-   Open jacket -> plain shirt, ribbed crewneck, any polo, or a closed button-up.
-   A ribbed crewneck is never the layer, and an outerwear piece is never the inside top. */
+/* Layer rules. Flannels and open jackets are worn over a plain shirt. Every other layer (plaid and other button-ups, sweatshirts)
+   is worn with just a bottom. Polos, ribbed crewnecks and closed button-ups never get a layer. */
+const needsShirt=x=>['Flannel',OPEN].includes(menType(fixItem(x)));
 const layerCheck=(top,outer)=>{
   if(!top||!outer)return{ok:true};
   if(kindOf(outer)==='Tops')return{ok:false,why:'top_worn_as_outerwear'};
   if(kindOf(top)==='Outerwear')return{ok:false,why:'outerwear_worn_as_inside_top'};
-  const tc=menClass(top),oc=menClass(outer);
-  if(!tc||!oc)return{ok:true};
-  if(oc==='pullover')return menType(top)===PLAIN?{ok:true}:{ok:false,why:tc==='collared'?'collared_under_pullover':'ribbed_under_pullover'};
-  if(oc==='overshirt')return tc==='base'?{ok:true}:{ok:false,why:'collared_under_overshirt'};
-  return{ok:true};
+  if(!menClass(top)||!menClass(outer))return{ok:true};
+  if(!needsShirt(outer))return{ok:false,why:'layer_takes_no_top'};
+  return menType(top)===PLAIN?{ok:true}:{ok:false,why:'only_a_plain_shirt_under_layers'};
 };
 const canLayer=(top,outer,p)=>{
   if(!top||!outer||p?.gender==='female'||kindOf(top)==='Dresses')return true;
-  return layerCheck(top,outer).ok&&!poloClash(top,outer);
+  return layerCheck(top,outer).ok;
 };
 const itemRole=x=>isDressItem(x)?'full_body':isTopItem(x)?'base_top':isBottomItem(x)?'bottom':isOuterItem(x)?'mid_outer_layer':isShoeItem(x)?'footwear':'accessory';
 const outfitKey=ids=>[...(ids||[])].sort().join('|');
@@ -266,7 +259,7 @@ function score_outfit(outfit_items,user_profile={},weather_context=null){
   if(men){
     if(tops.length>1)return bad(tops.some(x=>menType(x)===RIB)?'ribbed_crewneck_worn_over_shirt':'multiple_base_tops');
     if(outers.length>1)return bad('multiple_outer_layers');
-    if(!top&&outer&&menClass(outer)==='pullover'){top=outer;outer=undefined} // closed pullover worn alone is a 2-piece
+    if(!top&&outer&&!needsShirt(outer)){top=outer;outer=undefined} // a layer that takes no top is scored as the upper piece
     if(top&&outer){const v=layerCheck(top,outer);if(!v.ok)return bad(v.why)}
   }
 
@@ -371,8 +364,6 @@ function score_outfit(outfit_items,user_profile={},weather_context=null){
   const temp=weather_context?.temp??24;
   if(outer&&temp<29)stylePts+=4;
   else if(accs.length>0)stylePts+=3;
-  // Open jacket over a busy or bold polo: the jacket should stay solid
-  if(men&&poloClash(top,outer))stylePts-=8;
 
   // Texture Mixing within same color family
   const weights=items.map(x=>x.texture_weight);
@@ -454,66 +445,60 @@ const pickShoe=(shoes,upper,light)=>{
 };
 const buildRankedOutfits=(cl0,q,profile,target,dressType,layers,tones,must)=>{
   const g=profile.gender,men=g!=='female',cl=cl0.filter(x=>!x.is_deleted&&!(g==='male'&&x.sub==='Skirt')&&!(men&&isDressItem(x)));
-  /* The picked colour must be on a top, bottom, dress or layer. Shoes never count. */
-  const match=target==='Any'?null:colorMatcher(cl.filter(x=>!['Accessories','Shoes'].includes(kindOf(x))),target),has=x=>!!(match&&x&&match(x));
+  const star=cl.find(x=>x.id===must),sk=kindOf(star),layered=layers==='always';
+  /* No layers: the picked colour is on a top or bottom. With a layer: on the layer or bottom, never the inside top. Shoes never count. */
+  const counts=x=>{const k=kindOf(x);return k==='Bottoms'||k==='Dresses'||k===(layered?'Outerwear':'Tops')};
+  const match=target==='Any'?null:colorMatcher(cl.filter(counts),target),has=x=>!!(match&&x&&counts(x)&&match(x));
   const pool=pred=>{const a=cl.filter(pred),b=a.filter(x=>x.s!=='cool'||has(x));return b.length?b:a},light=x=>isLight(x,tones);
-  const shoes=pool(isShoeItem),outers=pool(isOuterItem),dress=q==='Dress'&&g==='female';
-  let cores;
+  const shoes=pool(isShoeItem),dress=q==='Dress'&&g==='female';
+  let cores,bottoms=[];
   if(dress){
     const d=cl.filter(isDressItem),m=d.filter(x=>dressType==='All'||`${x.sub} ${x.name}`.toLowerCase().includes(dressType.replace(' Dress','').toLowerCase()));
     if(!d.length)return[{ids:[],emptyMsg:'Add a dress to your closet to see dress outfits.'}];
     cores=(m.length?m:d).map(x=>[x]);
   }else{
-    /* Closed pullovers join the tops so they can be worn alone as a 2-piece. They only ever sit over a plain shirt when a layer is asked for. */
-    const t=[...pool(isTopItem),...(men?cl.filter(isPull):[])],b=pool(isBottomItem);
-    if(!t.length||!b.length)return[{ids:[],emptyMsg:'Add at least one top and one bottom in My Closet to see outfits.'}];
-    cores=t.flatMap(x=>b.map(y=>[x,y]));
+    const t=pool(isTopItem);bottoms=pool(isBottomItem);
+    if(!bottoms.length||(!layered&&!t.length))return[{ids:[],emptyMsg:'Add at least one top and one bottom in My Closet to see outfits.'}];
+    cores=t.flatMap(x=>bottoms.map(y=>[x,y]));
   }
-  const star=cl.find(x=>x.id===must),sk=kindOf(star),sc=men?menClass(star):'';
-  const addedLayer=!!match&&layers!=='always'&&!cores.some(x=>x.some(has))&&outers.some(has);
-  /* Structure (Rule 2): collared tops, ribbed crewnecks and closed pullovers are 2-pieces unless a layer is asked for.
-     A 3-piece (layer + base top + bottom) only happens when a layer is picked or requested. */
-  const alone=sc==='pullover';
-  const layered=(layers==='always'||addedLayer||(sk==='Outerwear'&&!alone))&&outers.length>0;
-  const plan=lay=>{
-    /* Rule 3 first: canLayer drops every invalid top + layer pair before any colour logic runs */
-    let fits=cores.flatMap(core=>(lay?outers:[null]).map(ou=>({core,ou}))).filter(({core,ou})=>!match||core.some(has)||has(ou)).filter(({core,ou})=>canLayer(core[0],ou,profile));
-    /* Light/dark: 0 = layer and top both oppose the bottom, 1 = only the visible layer does, 2 = no contrast */
-    const column=({core,ou})=>!dress&&men&&!!ou&&light(ou)&&!light(core[1]);
-    const level=f=>{if(dress||column(f))return 0;const b=light(f.core[1]);return light(f.ou||f.core[0])===b?2:light(f.core[0])===b?1:0};
-    if(['Tops','Bottoms','Dresses'].includes(sk))fits=fits.filter(x=>x.core.includes(star));
-    if(sk==='Outerwear')fits=fits.filter(x=>x.ou===star||(!x.ou&&x.core[0]===star));
-    /* Rule 4: light layer + dark bottom keeps only the best inside tops (dark, then white under beige/grey/pastel, then the rest) */
-    const best={},key=f=>f.ou.id+'+'+f.core[1].id;
-    fits.filter(column).forEach(f=>{best[key(f)]=Math.min(best[key(f)]??9,insideRank(f.core[0],f.ou))});
-    fits=fits.filter(f=>!column(f)||insideRank(f.core[0],f.ou)===best[key(f)]);
-    const low=Math.min(...fits.map(level));
-    fits=fits.filter(x=>level(x)===low);
-    if(sk==='Shoes'){const m=fits.filter(x=>light(x.ou||x.core[0])===light(star));if(m.length)fits=m}
-    return{fits,low};
-  };
-  let P=plan(layered),fallback=false;
-  /* Rule 2a: when no layer is allowed over these tops (a polo with no open jacket, say), show the 2-piece instead of a dead end */
-  if(!P.fits.length&&layered&&men&&sk!=='Outerwear'){const P2=plan(false);if(P2.fits.length){P=P2;fallback=true}}
-  const {fits,low}=P,sp={...profile,tones};
-  const c=[],used={},list=[],n=k=>used[k]||0,pair=x=>x.core.map(y=>y.id).join('+');
-  for(const {core,ou} of fits){
-    const sh=sk==='Shoes'?star:pickShoe(shoes,ou||core[0],light),its=[...core,sh,ou].filter(Boolean);
+  const inner=f=>f.core.length>1?f.core[0]:null,bot=f=>f.core[f.core.length-1],up=f=>f.ou||f.core[0];
+  let fits=!layered?cores.map(core=>({core,ou:null})):pool(isOuterItem).flatMap(ou=>(dress||!men||needsShirt(ou)?cores:bottoms.map(y=>[y])).map(core=>({core,ou})));
+  fits=fits.filter(f=>(!match||f.core.some(has)||has(f.ou))&&canLayer(inner(f),f.ou,profile));
+  if(['Tops','Bottoms','Dresses'].includes(sk))fits=fits.filter(f=>f.core.includes(star));
+  if(sk==='Outerwear')fits=fits.filter(f=>f.ou===star);
+  /* A featured top that takes no layer is still shown, as a 2-piece */
+  if(!fits.length&&layered&&men&&sk==='Tops')return buildRankedOutfits(cl0,q,profile,target,dressType,'none',tones,must).map(x=>x.ids.length?{...x,layerFallback:true}:x);
+  /* Light/dark: the bottom is the opposite of the layer (or of the top with no layer). A layer with no opposite bottom still shows. */
+  const clash=f=>!dress&&light(up(f))===light(bot(f)),group=f=>f.ou?.id||'';
+  const paired=new Set(fits.filter(f=>!clash(f)).map(group));
+  fits=fits.filter(f=>!clash(f)||!paired.has(group(f)));
+  if(match&&layered){const m=fits.filter(f=>has(f.ou)||!clash(f));if(m.length)fits=m}
+  /* Under a layer, keep the best plain shirt for each layer + bottom */
+  const shirt=f=>{const t=inner(f);return dress||!f.ou||!t?0:men&&light(f.ou)&&!light(bot(f))?insideRank(t,f.ou):light(t)===light(bot(f))?1:0};
+  const best={},key=f=>group(f)+'+'+bot(f).id;
+  fits.forEach(f=>{best[key(f)]=Math.min(best[key(f)]??9,shirt(f))});
+  fits=fits.filter(f=>shirt(f)===best[key(f)]);
+  if(sk==='Shoes'){const m=fits.filter(f=>light(up(f))===light(star));if(m.length)fits=m}
+  const sp={...profile,tones},c=[],used={},list=[],n=k=>used[k]||0,pair=x=>(inner(x)||up(x)).id+'+'+bot(x).id;
+  for(const f of fits){
+    const {core,ou}=f,sh=sk==='Shoes'?star:pickShoe(shoes,up(f),light),its=[...core,sh,ou].filter(Boolean);
     const res=score_outfit(its,sp,{temp:HOT});
     if(res.rejected)continue;
-    const rank=Math.random()*10+(its.some(x=>x.fav)?3:0)-([...core,ou].some(x=>x&&(HEAVY.test(`${x.name} ${x.mat||''}`)||isPull(x)))?10:0);
-    c.push({core,sh,ou,ids:its.map(x=>x.id),rank,addedLayer,layerFallback:fallback,shape:res.shape,mixed:low===2,stylistScore:res.score,breakdown:res.breakdown});
+    /* A layer in the picked colour always comes before a bottom-only match */
+    const rank=Math.random()*10+(has(ou)?1e4:0)+(its.some(x=>x.fav)?3:0)-([...core,ou].some(x=>x&&(HEAVY.test(`${x.name} ${x.mat||''}`)||isPull(x)))?10:0);
+    c.push({core,sh,ou,ids:its.map(x=>x.id),rank,shape:res.shape,mixed:clash(f),stylistScore:res.score,breakdown:res.breakdown});
   }
   /* Shuffled, but avoids repeating the same top, bottom or pairing back to back */
   while(c.length&&list.length<24){
-    let best=0,top=-1e9;
-    c.forEach((x,i)=>{const v=x.rank-x.core.reduce((a,y)=>a+n(y.id)*7,0)-n(pair(x))*40-(x.ou?n(x.ou.id)*5:0);if(v>top){top=v;best=i}});
-    const [x]=c.splice(best,1);
+    let next=0,top=-1e9;
+    c.forEach((x,i)=>{const v=x.rank-x.core.reduce((a,y)=>a+n(y.id)*7,0)-n(pair(x))*40-(x.ou?n(x.ou.id)*5:0);if(v>top){top=v;next=i}});
+    const [x]=c.splice(next,1);
     [...x.core.map(y=>y.id),pair(x),x.ou?.id].forEach(k=>k&&(used[k]=n(k)+1));
     list.push(x);
   }
-  const noLayer=sc==='overshirt'?'No plain shirt or ribbed crewneck to wear under this button-up. Add one in My Closet.':sc==='pullover'?'No plain shirt to wear under this sweatshirt. Add one in My Closet, or tap No layers to wear it alone.':'No layer fits these pieces. Button-ups and flannels need a plain shirt or ribbed crewneck under them, sweatshirts need a plain shirt, and open jackets work over plain shirts, ribbed crewnecks and polos. Check item types in My Closet, or tap No layers.';
-  return list.length?list:[{ids:[],emptyMsg:layered&&men?noLayer:match?`No ${target.toLowerCase()} top, bottom or layer to show. Pick another color.`:'No combination works yet. Add more pieces in My Closet.'}];
+  if(list.length)return list;
+  if(match&&!cl.some(has))return[{ids:[],blank:true,emptyMsg:`No ${target.toLowerCase()} ${layered?'layer':'top'} or bottom.`}];
+  return[{ids:[],emptyMsg:layered&&men?'No layer outfit yet. Add a layer and a bottom in My Closet. Flannels and jackets also need a plain shirt.':'No combination works yet. Add more pieces in My Closet.'}];
 };
 
 const Art=memo(({it})=>it.img?h`<img src=${it.img} alt=${it.name} loading="lazy" class="w-[86%] h-[86%] object-contain"/>`:h`<${G} t=${it.t} c=${it.hex}/>`);
@@ -629,7 +614,7 @@ const Today=({cl:cl0,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFea
   const cl=useMemo(()=>cl0.filter(x=>!x.is_deleted),[cl0]);
   const star=cl.find(x=>x.id===featured),starKind=kindOf(star);
   const occList=p?.gender==='female'?['Washday casual outfit','Dress']:['Washday casual outfit'];
-  const [q,setQ]=useState(starKind==='Dresses'&&p?.gender==='female'?'Dress':'Washday casual outfit'),[dressType,setDressType]=useState('All'),[color,setColor]=useState('Any'),[layers,setLayers]=useState(starKind==='Outerwear'&&!(p?.gender!=='female'&&isPull(star))?'always':'none'),[idx,setIdx]=useState(0),[swaps,setSwaps]=useState({}),[worn,setWorn]=useState(''),[flash,setFlash]=useState(''),flashTm=useRef();
+  const [q,setQ]=useState(starKind==='Dresses'&&p?.gender==='female'?'Dress':'Washday casual outfit'),[dressType,setDressType]=useState('All'),[color,setColor]=useState('Any'),[layers,setLayers]=useState(starKind==='Outerwear'?'always':'none'),[idx,setIdx]=useState(0),[swaps,setSwaps]=useState({}),[worn,setWorn]=useState(''),[flash,setFlash]=useState(''),flashTm=useRef();
   useEffect(()=>()=>clearTimeout(flashTm.current),[]);
   const say=m=>{setFlash(m);clearTimeout(flashTm.current);flashTm.current=setTimeout(()=>setFlash(''),2600)};
   const occ=occList.includes(q)?q:occList[0],target=color.trim()||'Any';
@@ -653,7 +638,7 @@ const Today=({cl:cl0,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFea
   const reset=fn=>v=>{fn(v);setIdx(0);setSwaps({})};
   const pickColor=v=>{clearFeatured();reset(setColor)(v)};
   if(!tones)return h`<h1 class="serif text-5xl">Today’s Look</h1>`;
-  const {clothes,hasBase}=view,find=id=>byId.get(id);
+  const {clothes}=view,find=id=>byId.get(id);
   const get=t=>clothes.find(c=>kindOf(c.it)===t)?.it;
   const accPool=cl.filter(x=>kindOf(x)==='Accessories'),accs=o.ids.length?pickAcc(accPool,i,star):[];
   const all=[...clothes.map(c=>c.it),...accs],ids=all.map(x=>x.id),key=outfitKey(ids);
@@ -665,18 +650,18 @@ const Today=({cl:cl0,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFea
     const men=p?.gender!=='female',k=kindOf(cur);
     const outer=get('Outerwear'),bottom=get('Bottoms'),top=get('Tops'),dress=get('Dresses');
     const other=k==='Bottoms'?outer||top:k==='Shoes'?null:bottom;
-    const match=target!=='Any'&&k!=='Shoes'&&colorMatcher(cl.filter(x=>!['Accessories','Shoes'].includes(kindOf(x))),target);
-    const keep=!match||clothes.some(c=>c.it.id!==cur.id&&kindOf(c.it)!=='Shoes'&&match(c.it));
+    const counts=x=>{const t=kindOf(x);return t==='Bottoms'||t==='Dresses'||t===(outer?'Outerwear':'Tops')};
+    const match=target!=='Any'&&k!=='Shoes'&&colorMatcher(cl.filter(counts),target);
+    const keep=!match||!counts(cur)||clothes.some(c=>c.it.id!==cur.id&&counts(c.it)&&match(c.it));
     const column=o=>men&&!!o&&!!bottom&&light(o)&&!light(bottom);
-    const alone=men&&!dress&&!(outer&&top)&&(k==='Tops'||k==='Outerwear'); // one upper piece: a top, or a closed pullover worn alone
     const fits=x=>{
       if(k==='Tops'&&column(outer))return canLayer(x,outer,p)&&insideRank(x,outer)<3;               // Rule 4: dark inside top under a light layer
       if(other&&light(x)===light(other))return false;                                                // keep light/dark contrast
       if(k==='Tops')return canLayer(x,outer,p);                                                      // Rules 3 and 5: top under the current layer
-      if(k==='Outerwear')return canLayer(top,x,p)&&(!top||!column(x)||insideRank(top,x)<3);          // Rules 3, 4 and 5: layer over the current top
+      if(k==='Outerwear')return (!men||dress||!!top===needsShirt(x))&&canLayer(top,x,p)&&(!top||!column(x)||insideRank(top,x)<3);          // Rules 3, 4 and 5: layer over the current top
       return true;
     };
-    const cands=cl.filter(x=>(alone?isTopItem(x)||isPull(x):kindOf(x)===k)&&(x.id===cur.id||((keep||match(x))&&fits(x))));
+    const cands=cl.filter(x=>kindOf(x)===k&&(x.id===cur.id||((keep||match(x))&&fits(x))));
     if(!cands.length)return;
     const nx=cands[(cands.findIndex(x=>x.id===cur.id)+1)%cands.length];
     if(!nx||nx.id===cur.id){say('No other piece fits this look.');return}
@@ -688,7 +673,7 @@ const Today=({cl:cl0,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFea
   ${star&&h`<div class="flex flex-wrap items-center gap-3 mb-4"><p class="text-sm">Styling your new piece: <strong>${star.name}</strong></p><button type="button" class="chip" onClick=${clearFeatured}>Show all looks</button></div>`}
   <div class="flex flex-wrap gap-x-8 gap-y-4 mb-4">
     <${Chips} label="Occasion" opts=${occList.map(x=>[x,x])} val=${occ} set=${v=>{if(v!==occ){clearFeatured();reset(setQ)(v)}}}/>
-    <div><${Chips} label="Layers" opts=${[['none','No layers'],['always','With a layer']]} val=${layers} set=${v=>{if(v==='none'&&starKind==='Outerwear'&&!isPull(star))clearFeatured();v===layers?go(i+1):reset(setLayers)(v)}}/><p class="text-xs mut mt-2">Tap again for another fit.</p></div>
+    <div><${Chips} label="Layers" opts=${[['none','No layers'],['always','With a layer']]} val=${layers} set=${v=>{if(v==='none'&&starKind==='Outerwear')clearFeatured();v===layers?go(i+1):reset(setLayers)(v)}}/><p class="text-xs mut mt-2">Tap again for another fit.</p></div>
   </div>
   ${occ==='Dress'&&h`<div class="mb-4"><${Chips} label="Dress type" opts=${['All',...DRESS_TYPES].map(x=>[x,x])} val=${dressType} set=${reset(setDressType)}/></div>`}
   <div class="flex flex-wrap items-center gap-2 mb-6">
@@ -696,9 +681,9 @@ const Today=({cl:cl0,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFea
     ${colors.map(c=>h`<button type="button" key=${c.color} title=${c.color} aria-label=${c.color} onClick=${()=>pickColor(c.color)} class="w-7 h-7 rounded-full" style=${{background:c.hex,border:'1px solid var(--mut)',boxShadow:target.toLowerCase()===c.color.toLowerCase()?'0 0 0 2px var(--bg),0 0 0 4px var(--ink)':'none'}}></button>`)}
     <input class="in" style=${{width:'11rem'}} placeholder="Or type a color" value=${color==='Any'?'':color} onInput=${e=>pickColor(e.target.value||'Any')}/>
   </div>
-  ${!o.ids.length?h`<div class="card p-8 text-center max-w-md"><p class="mut text-sm mb-4">${o.emptyMsg}</p><button type="button" class="btn p" onClick=${goCloset}>Open My Closet</button></div>`:h`<div class="grid lg:grid-cols-[1.1fr_1fr] gap-6 items-start">
+  ${!o.ids.length?h`<div class="card p-8 text-center max-w-md"><p class="mut text-sm mb-4">${o.emptyMsg}</p>${!o.blank&&h`<button type="button" class="btn p" onClick=${goCloset}>Open My Closet</button>`}</div>`:h`<div class="grid lg:grid-cols-[1.1fr_1fr] gap-6 items-start">
   <div class="card p-3">
-    <div class="grid grid-cols-2 gap-2">${clothes.map(({orig,it},k)=>{const wide=clothes.length%2===1&&k===clothes.length-1;return h`<button type="button" key=${orig} onClick=${()=>swap(orig,it)} title="Tap to swap" class="relative ${wide?'col-span-2':''}"><div class="tile ${it.img?'ph':''}" style=${{aspectRatio:wide?'2/1':'1'}}><${Art} it=${it}/></div><span class="chip absolute left-2 bottom-2" style=${{fontSize:'.7rem'}}>${kindOf(it)==='Outerwear'&&!hasBase?'Top':LOOK_NAME[kindOf(it)]} ⇄</span></button>`})}</div>
+    <div class="grid grid-cols-2 gap-2">${clothes.map(({orig,it},k)=>{const wide=clothes.length%2===1&&k===clothes.length-1;return h`<button type="button" key=${orig} onClick=${()=>swap(orig,it)} title="Tap to swap" class="relative ${wide?'col-span-2':''}"><div class="tile ${it.img?'ph':''}" style=${{aspectRatio:wide?'2/1':'1'}}><${Art} it=${it}/></div><span class="chip absolute left-2 bottom-2" style=${{fontSize:'.7rem'}}>${LOOK_NAME[kindOf(it)]} ⇄</span></button>`})}</div>
     <div class="grid grid-cols-3 gap-2 mt-2">${accs.map(a=>h`<div key=${a.id}><${Tile} it=${a}/><p class="text-xs mut mt-1 text-center">${WHERE[accType(a)]||accType(a)}</p></div>`)}${missing.map(t=>h`<button type="button" key=${t} onClick=${goCloset} class="rounded-xl text-xs mut" style=${{aspectRatio:'1',border:'1px dashed var(--line)'}}>+ Add a ${t.toLowerCase()}</button>`)}</div>
   </div>
   <div class="flex flex-col gap-4">
@@ -707,7 +692,6 @@ const Today=({cl:cl0,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFea
     ${o.mixed&&h`<p class="text-xs mut">No light and dark pair found, so this look skips the sandwich method.</p>`}
     ${o.layerFallback&&h`<p class="text-xs mut">No layer fits these pieces under the layering rules, so this look is shown without one.</p>`}
     ${flash&&h`<p class="text-xs mut" role="status">${flash}</p>`}
-    ${o.addedLayer&&h`<p class="text-xs mut">Your ${target.toLowerCase()} piece is a layer, so it’s added to this look.</p>`}
     ${noType>0&&h`<p class="text-xs mut">${noType} of your tops or layers ${noType>1?'have':'has'} no type set. Choose it with Edit in My Closet.</p>`}
     ${untyped>0&&h`<p class="text-xs mut">${untyped} of your accessories ${untyped>1?'have':'has'} no type. Edit in My Closet and choose watch, bracelet or ring.</p>`}
     <div class="flex flex-wrap gap-2">
