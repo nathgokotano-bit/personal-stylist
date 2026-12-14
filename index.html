@@ -110,8 +110,12 @@ const WARM_COLORS=new Set(['ivory','cream','beige','camel','tan','taupe','brown'
 const COOL_COLORS=new Set(['white','grey','charcoal','navy','indigo','blue','sky blue','teal','mint','pink','hot pink','rose','purple','lavender','lilac','silver']);
 const isNeutralColor=c=>NEUTRALS.has((c||'').trim().toLowerCase());
 
+/* Menswear garment types */
+const RIB='Long-Sleeve Ribbed Crewneck';
+const TOP_TYPES=['Plain Shirt','Tipped Polo','Crested Polo','Quarter-Zip Polo','Johnny-Collar Polo',RIB],OUTER_TYPES=['Jacket','Flannel','Plaid Button-Up',RIB];
 const kindOf=x=>{
   if(!x)return'';
+  if(x.sub===RIB||(x.cat==='Outerwear'&&!OUTER_TYPES.includes(x.sub)&&/ribbed.*crew|crew.*ribbed/i.test(x.name||'')))return'Tops';
   if(x.cat&&x.cat!=='Tops')return x.cat;
   const t=`${x.sub||''} ${x.name||''}`.toLowerCase();
   if(/jacket|\bcoat\b|blazer|cardigan|trench/.test(t))return'Outerwear';
@@ -138,6 +142,21 @@ const pickAcc=(pool,n,must)=>{
   if(!out.length)add('Other');
   if(must&&pool.includes(must)&&!out.includes(must)){const j=out.findIndex(x=>accType(x)===accType(must));if(j>=0)out[j]=must;else{if(out.length>=3)out.pop();out.push(must)}}
   return out;
+};
+/* The saved type, or a guess from the name until it is set in Edit */
+const menType=x=>{
+  const outer=kindOf(x)==='Outerwear';
+  if((outer?OUTER_TYPES:TOP_TYPES).includes(x.sub))return x.sub;
+  const t=(x.name||'').toLowerCase();
+  if(outer)return /flannel/.test(t)?'Flannel':/jacket|coat|blazer|windbreaker|bomber/.test(t)?'Jacket':'Plaid Button-Up';
+  return /ribbed.*crew|crew.*ribbed/.test(t)?RIB:/quarter|1\/4|zip.?polo/.test(t)?'Quarter-Zip Polo':/johnny/.test(t)?'Johnny-Collar Polo':/tipped/.test(t)?'Tipped Polo':/polo|collar|button/.test(t)?'Crested Polo':'Plain Shirt';
+};
+/* Overshirts only go over collarless tops. Jackets skip crested polos unless the style is preppy and the jacket is solid. */
+const canLayer=(top,outer,p)=>{
+  if(!top||!outer||p.gender==='female'||kindOf(top)==='Dresses')return true;
+  const t=menType(top);
+  if(menType(outer)!=='Jacket')return t==='Plain Shirt'||t===RIB;
+  return t!=='Crested Polo'||(p.preferred_vibe==='preppy'&&!/plaid|check|stripe|print|pattern|camo|floral/i.test(outer.name));
 };
 const itemRole=x=>isDressItem(x)?'full_body':isTopItem(x)?'base_top':isBottomItem(x)?'bottom':isOuterItem(x)?'mid_outer_layer':isShoeItem(x)?'footwear':'accessory';
 const outfitKey=ids=>[...(ids||[])].sort().join('|');
@@ -351,6 +370,13 @@ const useTones=cl=>{
 };
 const isLight=(it,t)=>/\b(dark|black)\b/i.test(it.name)?false:/\b(light|white)\b/i.test(it.name)?true:(t[it.id]??hexLum(it.hex))>=115;
 
+/* Inside top under a light layer with a dark bottom: 0 dark neutral, 1 white under beige, grey or pastel, 2 other, 3 avoid */
+const insideRank=(top,outer)=>{
+  const t=normColor(top.color),o=normColor(outer.color);
+  if(/^(black|navy|dark navy|dark blue|charcoal|dark grey)$/.test(t))return 0;
+  if(/^(white|off-white|ivory|cream)$/.test(t))return /beige|tan|khaki|stone|taupe|grey|silver|sky blue|light blue|pink|blush|mint|lavender|lilac|pastel/.test(o)?1:3;
+  return /^(red|blue|royal blue|green|orange|yellow|purple|hot pink|coral|teal|rust|mustard)$/.test(t)?3:2;
+};
 /* Shoes are chosen last, for the finished fit: echo the upper piece, casual first */
 const pickShoe=(shoes,upper,light)=>{
   const tie=x=>[...(x.id+upper.id)].reduce((a,ch)=>(a*31+ch.charCodeAt(0))%97,7)/1000;
@@ -376,11 +402,15 @@ const buildRankedOutfits=(cl0,q,profile,target,dressType,layers,tones,must)=>{
   const star=cl.find(x=>x.id===must),sk=kindOf(star);
   const addedLayer=!!match&&layers!=='always'&&!cores.some(x=>x.some(has))&&outers.some(has);
   const layered=(layers==='always'||addedLayer||sk==='Outerwear')&&outers.length>0;
-  let fits=cores.flatMap(core=>(layered?outers:[null]).map(ou=>({core,ou}))).filter(({core,ou})=>!match||core.some(has)||has(ou));
+  let fits=cores.flatMap(core=>(layered?outers:[null]).map(ou=>({core,ou}))).filter(({core,ou})=>!match||core.some(has)||has(ou)).filter(({core,ou})=>canLayer(core[0],ou,profile));
   /* Light/dark: 0 = layer and top both oppose the bottom, 1 = only the visible layer does, 2 = no contrast */
-  const level=({core,ou})=>{if(dress)return 0;const b=light(core[1]);return light(ou||core[0])===b?2:light(core[0])===b?1:0};
+  const column=({core,ou})=>!dress&&g!=='female'&&!!ou&&light(ou)&&!light(core[1]);
+  const level=f=>{if(dress||column(f))return 0;const b=light(f.core[1]);return light(f.ou||f.core[0])===b?2:light(f.core[0])===b?1:0};
   if(['Tops','Bottoms','Dresses'].includes(sk))fits=fits.filter(x=>x.core.includes(star));
   if(sk==='Outerwear')fits=fits.filter(x=>x.ou===star);
+  const best={},key=f=>f.ou.id+'+'+f.core[1].id;
+  fits.filter(column).forEach(f=>{best[key(f)]=Math.min(best[key(f)]??9,insideRank(f.core[0],f.ou))});
+  fits=fits.filter(f=>!column(f)||insideRank(f.core[0],f.ou)===best[key(f)]);
   const low=Math.min(...fits.map(level));
   fits=fits.filter(x=>level(x)===low);
   if(sk==='Shoes'){const m=fits.filter(x=>light(x.ou||x.core[0])===light(star));if(m.length)fits=m}
@@ -400,7 +430,7 @@ const buildRankedOutfits=(cl0,q,profile,target,dressType,layers,tones,must)=>{
     [...x.core.map(y=>y.id),pair(x),x.ou?.id].forEach(k=>k&&(used[k]=n(k)+1));
     list.push(x);
   }
-  return list.length?list:[{ids:[],emptyMsg:match?`No ${target.toLowerCase()} top, bottom or layer to show. Pick another color.`:'No combination works yet. Add more pieces in My Closet.'}];
+  return list.length?list:[{ids:[],emptyMsg:layered&&g!=='female'?'No layer fits these pieces. Flannel and plaid shirts need a plain shirt or ribbed crewneck under them. Check item types in My Closet, or tap No layers.':match?`No ${target.toLowerCase()} top, bottom or layer to show. Pick another color.`:'No combination works yet. Add more pieces in My Closet.'}];
 };
 
 const Art=memo(({it})=>it.img?h`<img src=${it.img} alt=${it.name} loading="lazy" class="w-[86%] h-[86%] object-contain"/>`:h`<${G} t=${it.t} c=${it.hex}/>`);
@@ -444,7 +474,7 @@ const ColorPicker=({color,hex,onChange})=>{
   </div>`;
 };
 
-const EditModal=({item,onClose,onSave})=>{
+const EditModal=({item,onClose,onSave,men})=>{
   const [name,setName]=useState(item.name||''),[cat,setCat]=useState(CATS.includes(item.cat)?item.cat:(isDressItem(item)?'Dresses':'Tops')),[sub,setSub]=useState(item.sub||(cat==='Dresses'?'Midi Dress':cat)),[color,setColor]=useState(item.color||'Neutral'),[hex,setHex]=useState(item.hex||'#A89886'),[vol,setVol]=useState(item.volume||'regular_tailored'),[form,setForm]=useState(item.formality_level||item.f||3);
   return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
 <div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">Edit item</h2><button type="button" onClick=${onClose}><${I} n="x"/></button></div>
@@ -452,6 +482,7 @@ const EditModal=({item,onClose,onSave})=>{
 <div class="grid gap-3">
   <input class="in" placeholder="Name" value=${name} onInput=${e=>setName(e.target.value)}/>
   <select class="in" value=${cat} onChange=${e=>{const nc=e.target.value;setCat(nc);setSub(nc==='Dresses'?'Midi Dress':nc)}}>${CATS.map(c=>h`<option key=${c}>${c}</option>`)}</select>
+  ${men&&(cat==='Tops'||cat==='Outerwear')&&h`<select class="in" aria-label="Garment type" value=${menType({cat,sub,name})} onChange=${e=>setSub(e.target.value)}>${(cat==='Tops'?TOP_TYPES:OUTER_TYPES).map(a=>h`<option key=${a}>${a}</option>`)}</select>`}
   ${cat==='Accessories'&&h`<select class="in" aria-label="Accessory type" value=${accType({sub,name})} onChange=${e=>setSub(e.target.value)}>${ACC_TYPES.map(a=>h`<option key=${a}>${a}</option>`)}</select>`}
   ${cat==='Dresses'&&h`<select class="in" value=${sub} onChange=${e=>setSub(e.target.value)}>${DRESS_TYPES.map(dt=>h`<option key=${dt}>${dt}</option>`)}</select>`}
   <div class="grid grid-cols-2 gap-2">
@@ -460,10 +491,10 @@ const EditModal=({item,onClose,onSave})=>{
   </div>
   <${ColorPicker} color=${color} hex=${hex} onChange=${({color:c,hex:h2})=>{setColor(c);setHex(h2)}}/>
 </div>
-<button type="button" class="btn p mt-5 w-full justify-center" onClick=${()=>onSave({...item,name:name.trim()||'New piece',cat,sub:cat==='Dresses'?sub:cat==='Accessories'?accType({sub,name}):cat,color:color.trim()||'Neutral',hex:hex||'#A89886',volume:vol,f:form,formality_level:form,t:cat==='Dresses'?'dress':item.t})}>Save changes</button></div></div>`;
+<button type="button" class="btn p mt-5 w-full justify-center" onClick=${()=>onSave({...item,name:name.trim()||'New piece',cat,sub:cat==='Dresses'?sub:cat==='Accessories'?accType({sub,name}):men&&(cat==='Tops'||cat==='Outerwear')?menType({cat,sub,name}):cat,color:color.trim()||'Neutral',hex:hex||'#A89886',volume:vol,f:form,formality_level:form,t:cat==='Dresses'?'dress':item.t})}>Save changes</button></div></div>`;
 };
 
-const AddModal=({onClose,onSave})=>{
+const AddModal=({onClose,onSave,men})=>{
   const [d,setD]=useState({img:null,rawUrl:null,file:null,cutCache:null,origCache:null,rmBg:true,busy:false,name:'',cat:'Tops',sub:'Tops',color:'',hex:'#A89886',volume:'regular_tailored',formality_level:3,err:''}),fileRef=useRef();
   const pick=async e=>{
     const f=e.target.files?.[0];e.target.value='';if(!f)return;
@@ -489,6 +520,7 @@ ${d.busy?h`<div class="tile w-full mb-2" style=${{aspectRatio:'16/10'}}><span cl
 ${d.err&&h`<p class="text-sm mb-3" style=${{color:'#dc2626'}}>${d.err}</p>`}
 <div class="grid gap-3"><input class="in" placeholder="Name" value=${d.name} onInput=${e=>setD({...d,name:e.target.value})}/>
 <select class="in" value=${d.cat} onChange=${e=>{const nc=e.target.value;setD({...d,cat:nc,sub:nc==='Dresses'?'Midi Dress':nc})}}>${CATS.map(c=>h`<option key=${c}>${c}</option>`)}</select>
+${men&&(d.cat==='Tops'||d.cat==='Outerwear')&&h`<select class="in" aria-label="Garment type" value=${menType(d)} onChange=${e=>setD({...d,sub:e.target.value})}>${(d.cat==='Tops'?TOP_TYPES:OUTER_TYPES).map(a=>h`<option key=${a}>${a}</option>`)}</select>`}
 ${d.cat==='Accessories'&&h`<select class="in" aria-label="Accessory type" value=${accType(d)} onChange=${e=>setD({...d,sub:e.target.value})}>${ACC_TYPES.map(a=>h`<option key=${a}>${a}</option>`)}</select>`}
 ${d.cat==='Dresses'&&h`<select class="in" value=${d.sub} onChange=${e=>setD({...d,sub:e.target.value})}>${DRESS_TYPES.map(dt=>h`<option key=${dt}>${dt}</option>`)}</select>`}
 <div class="grid grid-cols-2 gap-2">
@@ -496,16 +528,16 @@ ${d.cat==='Dresses'&&h`<select class="in" value=${d.sub} onChange=${e=>setD({...
   <select class="in" value=${d.formality_level} onChange=${e=>setD({...d,formality_level:+e.target.value})}><option value="1">1 · Very Casual</option><option value="2">2 · Casual</option><option value="3">3 · Smart Casual</option><option value="4">4 · Dressy</option><option value="5">5 · Formal</option></select>
 </div>
 <${ColorPicker} color=${d.color} hex=${d.hex} onChange=${({color:c,hex:h2})=>setD(v=>({...v,color:c,hex:h2}))}/></div>
-<button type="button" class="btn p mt-5 w-full justify-center" disabled=${!d.img||d.busy} onClick=${()=>onSave({id:'u'+Date.now(),name:d.name||'New piece',cat:d.cat,sub:d.cat==='Dresses'?d.sub:d.cat==='Accessories'?accType(d):d.cat,color:d.color.trim()||'Neutral',hex:d.hex||'#A89886',s:'all',f:d.formality_level,formality_level:d.formality_level,volume:d.volume,mat:'Unknown',fit:'regular',t:d.cat==='Dresses'?'dress':'tee',img:d.img})}>Save to closet</button></div></div>`;
+<button type="button" class="btn p mt-5 w-full justify-center" disabled=${!d.img||d.busy} onClick=${()=>onSave({id:'u'+Date.now(),name:d.name||'New piece',cat:d.cat,sub:d.cat==='Dresses'?d.sub:d.cat==='Accessories'?accType(d):men&&(d.cat==='Tops'||d.cat==='Outerwear')?menType(d):d.cat,color:d.color.trim()||'Neutral',hex:d.hex||'#A89886',s:'all',f:d.formality_level,formality_level:d.formality_level,volume:d.volume,mat:'Unknown',fit:'regular',t:d.cat==='Dresses'?'dress':'tee',img:d.img})}>Save to closet</button></div></div>`;
 };
 
-const Closet=({cl,add,editItem,del,fav})=>{
+const Closet=({cl,add,editItem,del,fav,men})=>{
   const [f,setF]=useState('All'),[m,setM]=useState(false),[editing,setEditing]=useState(null);
   const list=cl.filter(x=>f==='All'||(f==='Favourites'?x.fav:x.cat===f));
   return h`<div><div class="sticky top-[calc(68px+env(safe-area-inset-top,0px))] md:top-0 z-20 -mt-5 md:-mt-10 pt-5 md:pt-10 pb-4 mb-2" style=${{background:'var(--bg)'}}><div class="flex justify-between items-end mb-4"><h1 class="serif text-5xl">My Closet</h1><button class="btn p" onClick=${()=>setM(true)}><${I} n="plus" s=${16}/>Add item</button></div>
 <div class="flex gap-2 overflow-x-auto md:flex-wrap">${['All','Favourites',...CATS].map(c=>h`<button key=${c} class="chip shrink-0 whitespace-nowrap ${f===c?'on':''}" onClick=${()=>setF(c)}>${c}</button>`)}</div></div>
 ${!list.length&&h`<p class="mut text-sm mb-4">Nothing here yet.</p>`}<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">${list.map(it=>h`<div key=${it.id} class="card p-2 relative"><${Tile} it=${it}/><button class="absolute top-4 left-4 rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>fav(it.id)}><${I} n="heart" s=${15} f=${it.fav?'currentColor':'none'}/></button><div class="absolute top-4 right-4 flex gap-1.5"><button class="rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>setEditing(it)}><${I} n="edit" s=${15}/></button><button class="rounded-full p-2" style=${{background:'var(--card)',border:'1px solid var(--line)'}} onClick=${()=>del(it.id)}><${I} n="trash" s=${15}/></button></div><div class="px-2 py-3"><p class="text-sm font-medium">${it.name}</p><div class="flex items-center gap-2 mt-2 text-xs mut">${it.hex&&h`<span class="w-3 h-3 rounded-full border" style=${{background:it.hex,borderColor:'var(--line)'}}></span>`}<span>${it.color}</span><span class="chip" style=${{padding:'.1rem .5rem'}}>${it.sub}</span></div></div></div>`)}</div>
-${m&&h`<${AddModal} onClose=${()=>setM(false)} onSave=${x=>{add(x);setM(false)}}/>`}${editing&&h`<${EditModal} item=${editing} onClose=${()=>setEditing(null)} onSave=${x=>{editItem(x);setEditing(null)}}/>`}</div>`;
+${m&&h`<${AddModal} men=${men} onClose=${()=>setM(false)} onSave=${x=>{add(x);setM(false)}}/>`}${editing&&h`<${EditModal} men=${men} item=${editing} onClose=${()=>setEditing(null)} onSave=${x=>{editItem(x);setEditing(null)}}/>`}</div>`;
 };
 
 const Chips=({label,opts,val,set})=>h`<div><p class="text-xs mut mb-2">${label}</p><div class="flex flex-wrap gap-2">${opts.map(([k,l])=>h`<button type="button" key=${k} class="chip ${val===k?'on':''}" onClick=${()=>set(k)}>${l}</button>`)}</div></div>`;
@@ -530,12 +562,14 @@ const Today=({cl,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFeature
   const all=[...clothes.map(c=>c.it),...accs],ids=all.map(x=>x.id),key=outfitKey(ids);
   const isSaved=saved.some(s=>outfitKey(s.ids)===key);
   const missing=['Watch','Bracelet','Ring'].filter(t=>!accs.some(a=>accType(a)===t)).slice(0,Math.max(0,3-accs.length));
-  const untyped=accPool.filter(x=>accType(x)==='Other').length;
+  const untyped=accPool.filter(x=>accType(x)==='Other').length,noType=p?.gender==='female'?0:cl.filter(x=>(isTopItem(x)&&!TOP_TYPES.includes(x.sub))||(isOuterItem(x)&&!OUTER_TYPES.includes(x.sub))).length;
   const swap=(orig,cur)=>{
     const k=kindOf(cur),other=k==='Bottoms'?get('Outerwear')||get('Tops'):k==='Shoes'?null:get('Bottoms');
     const match=target!=='Any'&&k!=='Shoes'&&colorMatcher(cl.filter(x=>!['Accessories','Shoes'].includes(kindOf(x))),target);
     const keep=!match||clothes.some(c=>c.it.id!==cur.id&&kindOf(c.it)!=='Shoes'&&match(c.it));
-    const l=cl.filter(x=>kindOf(x)===k&&(x.id===cur.id||((keep||match(x))&&(!other||light(x)!==light(other.it)))));
+    const outer=get('Outerwear'),bottom=get('Bottoms'),top=get('Tops');
+    const column=o=>p?.gender!=='female'&&!!o&&!!bottom&&light(o)&&!light(bottom);
+    const l=cl.filter(x=>kindOf(x)===k&&(x.id===cur.id||((keep||match(x))&&(k==='Tops'&&column(outer)?canLayer(x,outer,p)&&insideRank(x,outer)<3:(!other||light(x)!==light(other))&&(k==='Tops'?canLayer(x,outer,p):k!=='Outerwear'||(canLayer(top,x,p)&&(!column(x)||insideRank(top,x)<3)))))));
     setSwaps({...swaps,[orig]:l[(l.findIndex(x=>x.id===cur.id)+1)%l.length].id});
   };
   const colors=[...new Map(cl.filter(x=>x.color&&!['Accessories','Shoes'].includes(kindOf(x))).map(x=>[x.color.toLowerCase(),x])).values()];
@@ -562,6 +596,7 @@ const Today=({cl,saved,save,markWorn,p,goLookbook,goCloset,featured,clearFeature
     <ul class="space-y-1.5">${all.map(x=>h`<li key=${x.id} class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full border shrink-0" style=${{background:x.hex}}></span>${x.name}<span class="mut text-sm">${x.color}</span></li>`)}</ul>
     ${o.mixed&&h`<p class="text-xs mut">No light and dark pair found, so this look skips the sandwich method.</p>`}
     ${o.addedLayer&&h`<p class="text-xs mut">Your ${target.toLowerCase()} piece is a layer, so it’s added to this look.</p>`}
+    ${noType>0&&h`<p class="text-xs mut">${noType} of your tops or layers ${noType>1?'have':'has'} no type set. Choose it with Edit in My Closet.</p>`}
     ${untyped>0&&h`<p class="text-xs mut">${untyped} of your accessories ${untyped>1?'have':'has'} no type. Edit in My Closet and choose watch, bracelet or ring.</p>`}
     <div class="flex flex-wrap gap-2">
       <button type="button" class="btn" onClick=${()=>go(i-1)}>Previous</button>
@@ -584,7 +619,7 @@ const TABS=[['closet','My Closet','shirt'],['today','Today’s Look','sparkles']
 const ld=()=>{try{return JSON.parse(localStorage.getItem('folio:profile'))}catch{return null}};
 const flag=(w,hist)=>hist.map(o=>({...o,has_deleted_items:o.ids.some(i=>w.some(x=>x.id===i&&x.is_deleted))}));
 const dedupeSaved=list=>{const seen=new Set(),out=[];for(const it of list){if(!it||!Array.isArray(it.ids))continue;const k=outfitKey(it.ids);if(!seen.has(k)){seen.add(k);out.push(it)}}return out};
-const ProfileModal=({p,onSave,onClose})=>{const [n,setN]=useState(p?.name||''),[g,setG]=useState(p?.gender||''),[u,setU]=useState(p?.skin_undertone||'neutral'),[v,setV]=useState(p?.preferred_vibe||'smart_casual');return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md"><div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">${p?'Your profile':'Welcome to Personal Stylist'}</h2>${p&&h`<button onClick=${onClose}><${I} n="x"/></button>`}</div>${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts and proportions fit.</p>`}<input class="in mb-3" placeholder="Name" value=${n} onInput=${e=>setN(e.target.value)}/><div class="flex flex-wrap gap-2 mb-4">${GN.map(([k,l])=>h`<button key=${k} class="chip ${g===k?'on':''}" onClick=${()=>setG(k)}>${l}</button>`)}</div><div class="grid grid-cols-2 gap-2 mb-6"><select class="in" value=${u} onChange=${e=>setU(e.target.value)}><option value="neutral">Neutral undertone</option><option value="warm">Warm undertone</option><option value="cool">Cool undertone</option></select><select class="in" value=${v} onChange=${e=>setV(e.target.value)}><option value="smart_casual">Smart casual vibe</option><option value="streetwear">Streetwear vibe</option><option value="classic_tailored">Classic tailored</option><option value="minimal">Minimalist vibe</option></select></div><button class="btn p w-full justify-center" disabled=${!n.trim()||!g} onClick=${()=>onSave({name:n.trim(),gender:g,skin_undertone:u,preferred_vibe:v})}>${p?'Save changes':'Continue'}</button></div></div>`};
+const ProfileModal=({p,onSave,onClose})=>{const [n,setN]=useState(p?.name||''),[g,setG]=useState(p?.gender||''),[u,setU]=useState(p?.skin_undertone||'neutral'),[v,setV]=useState(p?.preferred_vibe||'smart_casual');return h`<div class="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(0,0,0,.45)'}}><div class="card p-6 w-full max-w-md"><div class="flex justify-between items-center mb-4"><h2 class="serif text-3xl">${p?'Your profile':'Welcome to Personal Stylist'}</h2>${p&&h`<button onClick=${onClose}><${I} n="x"/></button>`}</div>${!p&&h`<p class="mut text-sm mb-4">Tell us who you’re dressing so cuts and proportions fit.</p>`}<input class="in mb-3" placeholder="Name" value=${n} onInput=${e=>setN(e.target.value)}/><div class="flex flex-wrap gap-2 mb-4">${GN.map(([k,l])=>h`<button key=${k} class="chip ${g===k?'on':''}" onClick=${()=>setG(k)}>${l}</button>`)}</div><div class="grid grid-cols-2 gap-2 mb-6"><select class="in" value=${u} onChange=${e=>setU(e.target.value)}><option value="neutral">Neutral undertone</option><option value="warm">Warm undertone</option><option value="cool">Cool undertone</option></select><select class="in" value=${v} onChange=${e=>setV(e.target.value)}><option value="smart_casual">Smart casual vibe</option><option value="streetwear">Streetwear vibe</option><option value="classic_tailored">Classic tailored</option><option value="minimal">Minimalist vibe</option><option value="preppy">Preppy / Collegiate</option></select></div><button class="btn p w-full justify-center" disabled=${!n.trim()||!g} onClick=${()=>onSave({name:n.trim(),gender:g,skin_undertone:u,preferred_vibe:v})}>${p?'Save changes':'Continue'}</button></div></div>`};
 
 /* ===== ONLINE ACCOUNTS (Supabase). Paste your two values below. Leave them empty to keep the on-device accounts. ===== */
 const SB_URL='https://mbdndjobfiikhogakzuc.supabase.co',SB_KEY='sb_publishable_JigsasIhHk82PR6T7j7dbA_6M_tGXvZ';
@@ -701,7 +736,7 @@ const App=({user,out,email})=>{
   const remove=id=>{const n=cl.map(x=>x.id===id?{...x,is_deleted:true}:x);setUndo(cl.find(x=>x.id===id));setCl(n);setSaved(flag(n,saved));clearTimeout(tm.current);tm.current=setTimeout(()=>setUndo(null),6000)};
   const back=()=>{const n=cl.map(x=>x.id===undo.id?{...x,is_deleted:false}:x);setCl(n);setSaved(flag(n,saved));setUndo(null)};
   const [fresh,setFresh]=useState(null),[note,setNote]=useState(false),nt=useRef();
-  const act=useMemo(()=>cl.filter(x=>!x.is_deleted).map(x=>{const k=kindOf(x);return x.cat==='Tops'&&k!=='Tops'?{...x,cat:k,sub:k==='Accessories'?accType(x):k}:x}),[cl]);
+  const act=useMemo(()=>cl.filter(x=>!x.is_deleted).map(x=>{const k=kindOf(x);return(x.cat==='Tops'&&k!=='Tops')||(x.cat==='Outerwear'&&k==='Tops')?{...x,cat:k,sub:k==='Accessories'?accType(x):k==='Tops'?RIB:k}:x}),[cl]);
 
   if(loadErr)return h`<div class="min-h-screen grid place-items-center p-6 text-center"><div><p class="serif text-3xl mb-2">Couldn’t load your closet</p><p class="mut text-sm mb-4">Check your connection and try again. Nothing has been overwritten.</p><button class="btn p" onClick=${()=>location.reload()}>Try again</button></div></div>`;
 if(view==='landing')return h`<${Landing} go=${go}/>`;
@@ -715,7 +750,7 @@ ${pf&&h`<button onClick=${()=>setEdit(true)} class="flex items-center gap-3 px-3
 <button type="button" onClick=${out} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap mut hover:opacity-80">Log out</button>
 <button type="button" onClick=${downloadOrInstall} class="flex items-center gap-3 px-3 py-2 rounded-full text-sm whitespace-nowrap mut hover:opacity-80"><${I} n="download" s=${16}/>Download app</button>
 ${dlMsg&&h`<p class="text-xs mut px-3 mt-1 max-w-[14rem]">${dlMsg}</p>`}</nav>
-<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} cl=${act} add=${x=>{setCl([x,...cl]);setFresh(x.id);setNote(true);clearTimeout(nt.current);nt.current=setTimeout(()=>setNote(false),8000)}} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:tab==='account'?h`<${AccountPage} user=${user} pf=${pf} email=${email} onImport=${d=>{if(Array.isArray(d.closet))setCl(d.closet);if(Array.isArray(d.lookbook))setSaved(dedupeSaved(d.lookbook));if(d.account&&d.account.profile)setP(d.account.profile)}}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} markWorn=${markWorn} p=${pf||{name:'',gender:'non_binary',skin_undertone:'neutral',preferred_vibe:'smart_casual'}} goLookbook=${()=>setTab('lookbook')} goCloset=${()=>setTab('closet')} featured=${fresh} clearFeatured=${()=>setFresh(null)}/>`}</main>
+<main class="flex-1 p-5 md:p-10 max-w-6xl">${tab==='closet'?h`<${Closet} men=${pf?.gender!=='female'} cl=${act} add=${x=>{setCl([x,...cl]);setFresh(x.id);setNote(true);clearTimeout(nt.current);nt.current=setTimeout(()=>setNote(false),8000)}} editItem=${u=>setCl(c=>c.map(x=>x.id===u.id?u:x))} del=${remove} fav=${id=>setCl(c=>c.map(x=>x.id===id?{...x,fav:!x.fav}:x))}/>`:tab==='lookbook'?h`<${LookbookPage} saved=${saved} all=${cl} delSaved=${i=>setSaved(s=>s.filter((_,k)=>k!==i))} goToday=${()=>setTab('today')}/>`:tab==='account'?h`<${AccountPage} user=${user} pf=${pf} email=${email} onImport=${d=>{if(Array.isArray(d.closet))setCl(d.closet);if(Array.isArray(d.lookbook))setSaved(dedupeSaved(d.lookbook));if(d.account&&d.account.profile)setP(d.account.profile)}}/>`:h`<${Today} cl=${act} saved=${saved} save=${save} markWorn=${markWorn} p=${pf||{name:'',gender:'non_binary',skin_undertone:'neutral',preferred_vibe:'smart_casual'}} goLookbook=${()=>setTab('lookbook')} goCloset=${()=>setTab('closet')} featured=${fresh} clearFeatured=${()=>setFresh(null)}/>`}</main>
 ${note&&fresh&&!undo&&tab==='closet'&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-3 text-sm z-40 whitespace-nowrap">Your new outfit is ready<button type="button" class="btn p" onClick=${()=>{setNote(false);setTab('today')}}>See outfit</button></div>`}
 ${ready&&(!pf||edit)&&h`<${ProfileModal} p=${edit?pf:null} onSave=${setP} onClose=${()=>setEdit(false)}/>`}
 ${undo&&h`<div class="fixed bottom-6 left-1/2 -translate-x-1/2 card px-4 py-3 flex items-center gap-4 text-sm z-40">Removed ${undo.name}<button class="underline" onClick=${back}>Undo</button></div>`}</div>`;
